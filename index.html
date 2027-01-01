@@ -63,6 +63,7 @@ function board(){const R=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.round
   g.font='800 13px system-ui,sans-serif';g.fillStyle='#fff';g.textAlign='left';g.fillText(n,24,y);g.font='800 17px system-ui,sans-serif';g.textAlign='right';g.fillStyle='#ffcf7a';g.fillText(sc,116,y+1);
   if(serving===m){g.fillStyle='#eef94a';g.beginPath();g.arc(84,y-5,4,0,7);g.fill()}})}
 function hit(type,dir=0){
+ if(state==='quit')return;
  if(state!=='play'){you=them=0;streak=0;serving=true;wait=0;state='play';msg='';serve();return}
  if(ready){doServe();return}
  const b=ball;if(!b||!b.toMe||b.done)return;
@@ -133,7 +134,9 @@ function reply(){
 }
 c.onpointerdown=e=>{unlock();start={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)};
 c.onpointerup=e=>{unlock();if(!start)return;
- if(state!=='play'){const q=c.getBoundingClientRect();start=null;menuTap(e.clientX-q.left,e.clientY-q.top);return}const up=start.y-e.clientY,dx=e.clientX-start.x;start=null;
+ if(state!=='play'){const q=c.getBoundingClientRect();start=null;menuTap(e.clientX-q.left,e.clientY-q.top);return}const up=start.y-e.clientY,dx=e.clientX-start.x;
+ {const q=c.getBoundingClientRect(),onX=(x,y)=>x-q.left>=130&&x-q.left<=180&&y-q.top<=50;if(onX(start.x,start.y)&&onX(e.clientX,e.clientY)){start=null;state='quit';return}}
+ start=null;
  const swipe=Math.abs(up)>25,r=c.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;
  const a=Math.atan2(dx,Math.abs(up))*180/Math.PI,m=Math.abs(a);
  const dir=swipe?(m<20?0:Math.sign(a)*(m<55?1:2)):f<.33?-1:f>.67?1:0;
@@ -248,10 +251,11 @@ function drawNet(){const a=P(-1.1,.5),b=P(1.1,.5),h=H*.038;g.fillStyle='#1a14332
 function buttons(){if(state==='help'){const f=fit(),at=(go,x)=>({go,x:f.x+x*f.s,y:f.y+728*f.s,w:162*f.s,h:52*f.s});return[at('menu',24),at('page',204)]}
  if(state==='menu'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[at('level',40,630,310,68),at('help',70,708,250,54)]}
  if(state==='level'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[...PICKS.map(([id],i)=>at(id,40,262+i*122,310,90)),at('menu',110,672,170,54)]}
- const b=state==='over'?[['Play again','play',H*.52],['Main menu','menu',H*.52+72]]:[['Play','play',H*.52],['Instructions','help',H*.52+72]];
+ const b=state==='over'?[['Play again','play',H*.52],['Main menu','menu',H*.52+72]]:state==='quit'?[['Keep playing','resume',H*.52],['Main menu','menu',H*.52+72]]:[['Play','play',H*.52],['Instructions','help',H*.52+72]];
  return b.map(([label,go,y],i)=>({label,go,x:W/2-110,y,w:220,h:56,main:i===0}))}
 function menuTap(x,y){const b=buttons().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);if(!b)return;
  if(LEVELS[b.go]){setLevel(b.go);hit('dink');return}
+ if(b.go==='resume'){state='play';return}
  if(b.go==='play'){hit('dink');return}
  if(b.go==='page'){helpPage=3-helpPage;helpStart=performance.now();return}
  if(b.go==='help'){helpPage=1;helpStart=performance.now()}
@@ -344,7 +348,7 @@ function screens(){if(state==='help'){helpScreen();return}
  if(state==='level'){levelScreen();return}
  if(state==='menu'){titleScreen();return}
  g.fillStyle='#14102ad9';g.fillRect(0,0,W,H);
- {const title=state==='menu'?['KITCHEN','RALLY']:[you>them?'YOU WIN!':'THEY WIN'];
+ {const title=state==='menu'?['KITCHEN','RALLY']:state==='quit'?['QUIT MATCH?']:[you>them?'YOU WIN!':'THEY WIN'];
   g.save();g.textAlign='center';g.lineJoin='round';g.font=`italic 900 ${state==='menu'?54:44}px system-ui,sans-serif`;g.lineWidth=10;g.strokeStyle=INK;
   title.forEach((t,i)=>{const y=H*.25+i*56;g.strokeText(t,W/2,y);g.fillStyle=i?'#ff2bd6':'#ffe14a';g.fillText(t,W/2,y)});g.restore();
   if(state==='menu')pickle(W/2,H*.43,30,last/600);else text(you+' - '+them,H*.38,30)}
@@ -389,7 +393,8 @@ function frame(t){
   if(ball.toMe){const gap=Math.max(0,Math.abs(ball.x1-me)-.7*D.run*Math.max(0,1-ball.p)*ball.T),lunge=gap>.2,off=ball.p-1,ok=gap<=.45&&Math.abs(off)<(lunge?.07*D.win:good_());
    const best_=ok&&!lunge&&Math.abs(off)<win_();g.strokeStyle=ok?(best_?'#ff2bd6':'#4dff88'):off>0&&gap<=.45?'#ff5a4f':'#ffffffaa';g.lineWidth=best_?9:ok?5:3;g.beginPath();g.arc(x,by,r+Math.max(0,1-ball.p)*W*.15,0,7);g.stroke();
    if(lunge&&gap<=.45&&ball.p>.66){g.fillStyle='#fff';g.font='800 14px system-ui,sans-serif';g.textAlign='center';g.fillText('Stretch!',x,by-r-16)}}}
- if(state==='play'){board();shout()}
+ if(state==='play'||state==='quit'){board()}
+ if(state==='play'){shout();g.fillStyle='#1f1a3ae8';g.beginPath();g.roundRect(136,8,36,36,10);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(147,19);g.lineTo(161,33);g.moveTo(161,19);g.lineTo(147,33);g.stroke()}
  if(state==='play'){text('Tap: dink   Swipe up: drive   Swipe down: lob',H-38,14);text('Swipes aim from where you stand. Wider angle, wider shot.',H-16,13,'#bcd8e2')}
  else screens();
  requestAnimationFrame(frame)
