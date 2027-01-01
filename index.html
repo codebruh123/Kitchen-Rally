@@ -31,7 +31,38 @@ const LEVELS={easy:{name:'EASY',T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3
 let level='medium';
 try{const s=localStorage.getItem('level');if(LEVELS[s])level=s}catch(e){}
 let D=LEVELS[level];
-function setLevel(l){level=l;D=LEVELS[l];try{localStorage.setItem('level',l)}catch(e){}}
+function setLevel(l){rival=-1;level=l;D=LEVELS[l];try{localStorage.setItem('level',l)}catch(e){}}
+// career: six rivals, each with their own tuning. mix = [[dink,drive] in a dink battle, [drive,dink] otherwise]; the rest are lobs
+const kit=(sk,skS,sh,shS,pc,pcS,more)=>({sk,skS,sh,shS,pc,pcS,back:false,...more});
+const ink=(path,col,lw=2)=>{g.beginPath();path();g.fillStyle=col;g.fill();g.lineWidth=lw;g.strokeStyle=INK;g.stroke()};
+const band=col=>()=>ink(()=>g.roundRect(-17,-146,34,8,4),col);
+const cap=col=>()=>{ink(()=>{g.moveTo(-18,-139);g.bezierCurveTo(-18,-164,18,-164,18,-139);g.closePath()},col);ink(()=>g.roundRect(-20,-142,40,6,3),col)};
+const shades=()=>{[-1,1].forEach(q=>ink(()=>g.roundRect(q*7-6,-134,12,8,3),INK));g.beginPath();g.moveTo(-2,-131);g.lineTo(2,-131);g.lineWidth=2;g.stroke()};
+const specs=()=>{[-1,1].forEach(q=>{g.beginPath();g.arc(q*6.5,-130,5.5,0,7);g.lineWidth=1.8;g.strokeStyle=INK;g.stroke()})};
+const crown=()=>ink(()=>{g.moveTo(-15,-148);g.lineTo(-17,-170);g.lineTo(-7,-160);g.lineTo(0,-174);g.lineTo(7,-160);g.lineTo(17,-170);g.lineTo(15,-148);g.closePath()},'#ffd23f',2.4);
+const RIVALS=[
+ {name:'ROOKIE',full:'The Rookie',about:'Still learning. Makes plenty of mistakes.',line:'Is this the right end?',to:7,T:1.42,win:1.65,slider:1.55,reach:.7,attack:[0,.1,.3],err:2.7,run:1.3,mix:[[.92,.04],[.1,.8]],
+  kit:kit('#f4bd95','#d98d72','#7ccf5a','#529c37','#ff8a65','#d9603d',{hair:'#d9822b',hairS:'#a85c16',gear:specs})},
+ {name:'BANGER',full:'The Banger',about:'Drives nearly everything at you.',line:'Dinks are for snacks.',to:7,T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3,.5],err:2,run:1.25,mix:[[.3,.62],[.8,.12]],
+  kit:kit('#c98a63','#9d6245','#ff8a2a','#cc630f','#3b3b55','#22223a',{gear:band('#ff4d4d')})},
+ {name:'LOBBER',full:'The Lobber',about:'Keeps pushing you to the baseline.',line:'Look up!',to:11,T:1.23,win:1.38,slider:1.3,reach:.87,attack:[0,.4,.65],err:1.7,run:1.18,mix:[[.5,.05],[.15,.25]],
+  kit:kit('#f0c6a6','#d49a7c','#6a8cff','#4560cc','#ffe14a','#c99a1c',{hair:'#6b3f2c',hairS:'#43261f',gear:cap('#4560cc')})},
+ {name:'WALL',full:'The Wall',about:'Patient dinker who rarely misses.',line:'I can do this all day.',to:11,T:1.14,win:1.25,slider:1.18,reach:.95,attack:[0,.4,.6],err:.8,run:1.12,mix:[[.94,.02],[.1,.82]],
+  kit:kit('#8a5a44','#663e2f','#8d87a8','#635d80','#4dd58a','#2aa85a',{gear:band('#fff')})},
+ {name:'SPEEDSTER',full:'The Speedster',about:'Reaches almost everything.',line:'Too slow!',to:11,T:1,win:1.05,slider:1.02,reach:1.1,attack:[0,.6,.85],err:1.3,run:1.05,
+  kit:kit('#b8785a','#8c5345','#21c7d9','#1193a3','#ff2bd6','#b3179a',{hair:'#ffe14a',hairS:'#c99a1c',gear:shades})},
+ {name:'CHAMPION',full:'The Champion',about:'Mixes it up and attacks any opening.',line:'Show me what you have.',to:11,T:.95,win:.95,slider:.95,reach:1.04,attack:[0,.75,.92],err:.8,run:1,mix:[[.75,.14],[.38,.38]],
+  kit:kit('#a96b4c','#7f4b35','#3a2f6b','#241c47','#ffd23f','#c9971a',{gear:crown})}];
+// ratings are kept in tenths, so 25 means 2.5
+let rival=-1,career={r:20,best:20,beaten:0},outcome=null;
+try{const c=JSON.parse(localStorage.getItem('career'));if(c&&c.beaten>=0&&c.beaten<=6&&c.r>=20&&c.best>=c.r)career=c}catch(e){}
+const rate=n=>(n/10).toFixed(1);
+function finish(won){const old=career.r,fresh=won&&rival===career.beaten;
+ if(fresh){career.beaten++;career.best=career.r=20+5*career.beaten}
+ else if(won)career.r=Math.min(career.r+1,career.best);
+ else career.r=Math.max(career.r-1,career.best-4,20);
+ outcome={old,won,fresh};try{localStorage.setItem('career',JSON.stringify(career))}catch(e){}}
+function newMatch(){if(rival<0)D=LEVELS[level];else D=RIVALS[rival];you=them=0;streak=0;serving=true;wait=0;state='play';msg='';outcome=null;serve()}
 const win_=()=>Math.max(.025,.035-dinks*.003)*D.win;
 const good_=()=>Math.max(.1,.16-dinks*.01)*D.win;
 try{best=+localStorage.getItem('best')||0}catch(e){}
@@ -52,7 +83,7 @@ function serve(){rally=0;dinks=0;pushed=false;myY=myTY=.93;ball=null;mySw=opSw=n
 function point(mine,why){if(!mine)streak=0;if(ball){ball.toMe=false;ball.done=true;ball.air=true}ready=false;toss=0;
  if(mine===serving){mine?you++:them++;res=mine?'Your point':'Their point'}else{serving=mine;res='Side out'}
  say(why);
- if((you>=11||them>=11)&&Math.abs(you-them)>=2)state='over';else wait=1.7}
+ const to=D.to||11;if((you>=to||them>=to)&&Math.abs(you-them)>=2){state='over';if(rival>=0)finish(you>them)}else wait=1.7}
 let served={m:0,t:0},swing=0,serving=true,aim={t:0},ready=false,toss=0,sx=.5,meter=0,clock=0,res='';
 function serveTo(x0,y0,bx,by,f,T,toMe){shot(x0+(bx-x0)/f,y0+(by-y0)/f,T,.35,toMe);ball.f=f;ball.x=ball.x0=x0;ball.y=ball.y0=y0}
 function doServe(){ready=false;served={m:meter,t:.9};mySw={type:'lob',side:1,t:0};const m=meter,deep=Math.abs(m-.7)<.025;
@@ -72,7 +103,7 @@ function board(){const R=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.round
   if(serving===m){g.fillStyle='#eef94a';g.beginPath();g.arc(84,y-5,4,0,7);g.fill()}})}
 function hit(type,dir=0){
  if(state==='quit')return;
- if(state!=='play'){you=them=0;streak=0;serving=true;wait=0;state='play';msg='';serve();return}
+ if(state!=='play')return;
  if(ready){doServe();return}
  const b=ball;if(!b||!b.toMe||b.done)return;
  if(b.p<.6){say('Too early');return}
@@ -117,7 +148,7 @@ function reply(){
  if(ball.out){point(!!ball.theirs,ball.out);return}
  if(ball.winner){point(true,ball.smashed?'SMASHED IT!':Math.random()<.5?'WINNER!':'TOO GOOD!');return}
  const r=Math.random(),dinked=ball.type==='dink',battle=dinked&&opp.y>.25;
- const kind=battle?(r<.82?'dink':r<.91?'drive':'lob'):(r<.35?'drive':r<.8?'dink':'lob');
+ const[[bd,bv],[ov,od]]=D.mix||[[.82,.09],[.35,.45]],kind=battle?(r<bd?'dink':r<bd+bv?'drive':'lob'):(r<ov?'drive':r<ov+od?'dink':'lob');
  if(kind==='dink')dinks++;else dinks=0;
  // their errors depend on the shot you hit them; none on the return of your serve
  if(ball.type){const[pn,po]=ball.stretch||ball.smashed?[.12*D.err,.1*D.err]:[[.08,.07],[.05,.04],[.03,.02]][ball.q].map(n=>n*D.err),v=Math.random();
@@ -149,7 +180,7 @@ c.onpointerup=e=>{unlock();if(!start)return;
  const a=Math.atan2(dx,Math.abs(up))*180/Math.PI,m=Math.abs(a);
  const dir=swipe?(m<20?0:Math.sign(a)*(m<55?1:2)):f<.33?-1:f>.67?1:0;
  hit(up>25?'drive':up<-25?'lob':'dink',up<-25?-dir:dir)};
-addEventListener('keydown',e=>{const t={1:'dink',2:'drive',3:'lob'}[e.key];if(t)hit(t)});
+addEventListener('keydown',e=>{const t={1:'dink',2:'drive',3:'lob'}[e.key];if(t&&state==='play')hit(t)});
 const INK='#251c3a';
 const lg=(y1,y2,...c)=>{const q=g.createLinearGradient(0,y1,0,y2);c.forEach((v,i)=>q.addColorStop(i/(c.length-1),v));return q};
 // cel-shaded shape: shadow on the lower right, soft rim of light, inked edge
@@ -185,9 +216,10 @@ function guy(x,y,k,o,c){g.save();g.translate(x,y);g.scale(k,k);const{sk,skS,sh,s
  if(back){cel(()=>{g.beginPath();g.moveTo(-17,-132);g.quadraticCurveTo(-18,-151,0,-151);g.quadraticCurveTo(18,-151,17,-132);g.quadraticCurveTo(14,-119,6,-117);g.quadraticCurveTo(0,-121,-6,-117);g.quadraticCurveTo(-14,-119,-17,-132)},'#6b3f2c','#43261f');
   cel(()=>{g.beginPath();g.moveTo(-5,-133);g.bezierCurveTo(-13,-116,-4,-103,7,-98);g.bezierCurveTo(5,-110,13,-120,6,-133);g.closePath()},'#7a4932','#4c2b22');
   cel(()=>{g.beginPath();g.moveTo(-18,-137);g.bezierCurveTo(-18,-158,18,-158,18,-137);g.quadraticCurveTo(0,-143,-18,-137)},'#fbf7f0','#c6bfd6');cel(ell(0,-134,5,2.6),'#ff6b57','#c8433f',1.5,-1,-1)}
- else{cel(()=>{g.beginPath();g.moveTo(-17,-130);g.bezierCurveTo(-22,-156,8,-160,18,-145);g.quadraticCurveTo(20,-138,16,-130);g.quadraticCurveTo(14,-141,6,-143);g.quadraticCurveTo(-6,-136,-14,-139);g.closePath()},'#2d2140','#160f26');
+ else{cel(()=>{g.beginPath();g.moveTo(-17,-130);g.bezierCurveTo(-22,-156,8,-160,18,-145);g.quadraticCurveTo(20,-138,16,-130);g.quadraticCurveTo(14,-141,6,-143);g.quadraticCurveTo(-6,-136,-14,-139);g.closePath()},o.hair||'#2d2140',o.hairS||'#160f26');
   [-1,1].forEach(s=>{g.fillStyle='#fff';ell(s*6.5,-130,4,3.4)();g.fill();g.fillStyle=INK;ell(s*6,-129.6,2.3,3)();g.fill();g.fillStyle='#fff';ell(s*6-1,-131,.9,.9)();g.fill();g.strokeStyle=INK;g.lineWidth=2.2;g.beginPath();g.moveTo(s*2.5,-135.5);g.lineTo(s*11,-137.5);g.stroke()});
   g.lineWidth=1.4;g.beginPath();g.moveTo(1,-126);g.lineTo(2.5,-122);g.lineTo(0,-121);g.stroke();g.lineWidth=2;g.beginPath();g.moveTo(-5,-117);g.quadraticCurveTo(1,-114,7,-119);g.stroke()}
+ if(o.gear)o.gear();
  if(c.ball)pickle(oh[0],oh[1]-7,10,0);
  g.restore()}
 
@@ -257,17 +289,25 @@ function drawNet(){const a=P(-1.1,.5),b=P(1.1,.5),h=H*.038;g.fillStyle='#1a14332
  cel(()=>{g.beginPath();g.roundRect(a[0],a[1]-h-3,b[0]-a[0],7,3)},'#fdf6e8','#c6bfd6',1.6,0,-3);[a,b].forEach(p=>cel(()=>{g.beginPath();g.roundRect(p[0]-4,p[1]-h-8,8,h+12,4)},'#4a5585','#2b3360',2,-3,0))}
 // menu, instructions and game-over screens, each with its own buttons
 function buttons(){if(state==='help'){const f=fit(),at=(go,x)=>({go,x:f.x+x*f.s,y:f.y+728*f.s,w:162*f.s,h:52*f.s});return[at('menu',24),at('page',204)]}
- if(state==='menu'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[at('level',40,630,310,68),at('help',70,708,250,54)]}
- if(state==='level'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[...PICKS.map(([id],i)=>at(id,40,262+i*122,310,90)),at('menu',110,672,170,54)]}
- const b=state==='over'?[['Play again','play',H*.52],['Main menu','menu',H*.52+72]]:state==='quit'?[['Keep playing','resume',H*.52],['Main menu','menu',H*.52+72]]:[['Play','play',H*.52],['Instructions','help',H*.52+72]];
- return b.map(([label,go,y],i)=>({label,go,x:W/2-110,y,w:220,h:56,main:i===0}))}
+ const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});
+ if(state==='mode')return[at('career',40,262,310,110),at('level',40,412,310,110),at('menu',110,672,170,54)];
+ if(state==='career')return[...RIVALS.map((_,i)=>at('r'+i,24,160+(5-i)*88,342,80)).slice(0,career.beaten+1),at('mode',110,708,170,48)];
+ if(state==='rival')return[at('fight',40,640,310,68),at('career',110,724,170,46)];
+ if(state==='menu'){return[at('mode',40,630,310,68),at('help',70,708,250,54)]}
+ if(state==='level'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[...PICKS.map(([id],i)=>at(id,40,262+i*122,310,90)),at('mode',110,672,170,54)]}
+ const list=['Career ladder','career'],o=outcome;
+ const b=state==='quit'?[['Keep playing','resume'],rival<0?['Main menu','menu']:list]:rival<0?[['Play again','play'],['Main menu','menu']]:!o?[list]:o.fresh&&rival<5?[['Next rival','next'],list]:o.fresh?[list,['Main menu','menu']]:o.won?[list,['Play again','play']]:[['Rematch','play'],list];
+ return b.map(([label,go],i)=>({label,go,x:W/2-110,y:H*.52+i*72,w:220,h:56,main:i===0}))}
 function menuTap(x,y){const b=buttons().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);if(!b)return;
- if(LEVELS[b.go]){setLevel(b.go);hit('dink');return}
+ if(LEVELS[b.go]){setLevel(b.go);newMatch();return}
  if(b.go==='resume'){state='play';return}
- if(b.go==='play'){hit('dink');return}
+ if(b.go==='play'||b.go==='fight'){newMatch();return}
+ if(b.go==='next'){rival++;b.go='rival'}
+ if(/^r\d$/.test(b.go)){rival=+b.go[1];b.go='rival'}
  if(b.go==='page'){helpPage=3-helpPage;helpStart=performance.now();return}
  if(b.go==='help'){helpPage=1;helpStart=performance.now()}
- if(b.go==='menu'){menuStart=0;ball=null;ready=false;toss=0;wait=0;msgT=0;served.t=0}
+ if(b.go==='menu')menuStart=0;
+ if(b.go!=='help'){ball=null;ready=false;toss=0;wait=0;msgT=0;served.t=0}
  state=b.go}
 // illustrated instructions: drawn on a 390x780 sheet, scaled to fit the screen
 let helpPage=1,helpStart=0;
@@ -314,7 +354,7 @@ function helpScreen(){const page=helpPage,t=((performance.now()-helpStart)/2800)
   const close=seg(.05,.6);pickle(322,334,10,0);g.strokeStyle=close>.97?'#ff2bd6':close>.7?'#4dff88':'#fff';g.lineWidth=close>.97?6:4;g.beginPath();g.arc(322,334,17+20*(1-close),0,7);g.stroke();
   card(460,'SMASH','When you see "Smash it!", swipe up');arrow(104,612,104,524);inBox(498,()=>hand(swipe([108,566],[104,612],[104,530])));
   g.save();g.translate(268,622);g.scale(.6,.6);athlete(0,0,1,YOU,{type:'smash',side:1,t:.1},{x:1,t:1,arm:null},false,1,0);g.restore();pickle(318,512,11,0);
-  R(14,658,362,52,14,'#453a78',2.5);T('Serve and return must bounce. Only the server scores.',195,680,11.5);T('First to 11, win by 2.',195,699,11.5);
+  R(14,658,362,52,14,'#453a78',2.5);T('Serve and return must bounce. Only the server scores.',195,680,11.5);T('Most matches go to 11. Win by 2.',195,699,11.5);
  }
  [1,2].forEach(i=>{g.beginPath();g.arc(183+(i-1)*24,724,5,0,7);g.fillStyle=i===page?'#ffe14a':'#ffffff55';g.fill()});
  R(24,736,162,38,19,'#fff');T('Menu',105,761,16,INK);R(204,736,162,38,19,'#ffe14a');T(page===1?'Next':'Previous',285,761,16,INK);
@@ -352,14 +392,49 @@ function levelScreen(){const f=fit();g.save();g.fillStyle='#2fb5a0';g.fillRect(0
   box(40,y,310,82,col,shade,4);g.fillStyle=INK;g.font='italic 900 30px system-ui,sans-serif';g.fillText(LEVELS[id].name,195,y+42);g.font='800 13px system-ui,sans-serif';g.fillText(about,195,y+66)});
  box(110,672,170,46,'#fff','#b9b3d6',4);g.fillStyle=INK;g.font='italic 900 17px system-ui,sans-serif';g.fillText('BACK',195,701);
  g.restore()}
-function screens(){if(state==='help'){helpScreen();return}
+// shared pieces for the career screens
+function backdrop(){const f=fit();g.save();g.fillStyle='#2fb5a0';g.fillRect(0,0,W,H);g.translate(f.x,f.y);g.scale(f.s,f.s);g.lineJoin=g.lineCap='round';g.textBaseline='alphabetic';
+ g.fillStyle='#ffffff22';for(let y=20;y<780;y+=26)for(let x=(y/26%2)*13;x<390;x+=26){g.beginPath();g.arc(x,y,3,0,7);g.fill()}}
+const box=(x,y,w,h,rad,col,lw=4)=>{g.beginPath();g.roundRect(x,y,w,h,rad);g.fillStyle=col;g.fill();if(lw){g.lineWidth=lw;g.strokeStyle=INK;g.stroke()}};
+const label=(t,x,y,size,col='#fff',al='center',o=0,it=false)=>{g.font=`${it?'italic ':''}900 ${size}px system-ui,sans-serif`;g.textAlign=al;if(o){g.lineWidth=o;g.strokeStyle=INK;g.strokeText(t,x,y)}g.fillStyle=col;g.fillText(t,x,y)};
+const chunky=(x,y,w,h,col,shade)=>{box(x,y+7,w,h,Math.min(30,h/2),shade);box(x,y,w,h,Math.min(30,h/2),col)};
+const backBtn=(y,h)=>{chunky(110,y,170,h-6,'#fff','#b9b3d6');label('BACK',195,y+h/2+3,16,INK,'center',0,true)};
+function modeScreen(){backdrop();label('PICK A',195,130,52,'#fff','center',12,true);label('GAME MODE',195,192,48,'#ffe14a','center',12,true);
+ chunky(40,262,310,102,'#ffe14a','#c99a1c');label('CAREER',195,310,34,INK,'center',0,true);label(`Beat six rivals  •  Your rating ${rate(career.r)}`,195,342,13,INK);
+ chunky(40,412,310,102,'#4dff88','#2aa85a');label('QUICK PLAY',195,460,32,INK,'center',0,true);label('One match: easy, medium or hard',195,492,13,INK);
+ backBtn(672,54);g.restore()}
+function face(cx,cy,o,locked){g.save();g.beginPath();g.arc(cx,cy,31,0,7);g.fillStyle=locked?'#55506e':'#c9d6f5';g.fill();g.clip();const k=31/34;g.translate(cx,cy+127*k);athlete(0,0,k,o,null,{x:1,t:1,arm:null},true,1,0);g.restore();
+ g.beginPath();g.arc(cx,cy,31,0,7);g.lineWidth=3;g.strokeStyle=INK;g.stroke();if(!locked)return;
+ g.beginPath();g.arc(cx,cy,30,0,7);g.fillStyle='#1c1640b8';g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(cx,cy-4,6,Math.PI,0);g.lineTo(cx+6,cy+2);g.moveTo(cx-6,cy-4);g.lineTo(cx-6,cy+2);g.stroke();box(cx-10,cy,20,15,4,'#fff',0)}
+function careerScreen(){backdrop();label('CAREER',195,56,42,'#ffe14a','center',10,true);const{r,best,beaten}=career;
+ box(24,72,342,72,18,'#6f62a8');label('YOUR RATING',44,96,12,'#d9d2ff','left');label(rate(r),44,132,32,'#fff','left',6,true);
+ box(150,108,196,16,8,'#2b2350',2.5);box(152,110,Math.max(12,192*(r-20)/30),12,6,'#ff2bd6',0);label('2.0',150,139,10,'#d9d2ff','left');label('5.0',346,139,10,'#d9d2ff','right');
+ if(r<best)label('Best '+rate(best),248,139,10,'#ffe14a');label(beaten<6?'Next: '+RIVALS[beaten].full:'You are the Champion!',346,96,12,'#ffe14a','right');
+ RIVALS.forEach((v,i)=>{const y=160+(5-i)*88,done=i<beaten,next=i===beaten,lock=i>beaten;
+  if(next){g.beginPath();g.roundRect(17,y-5,356,90,24);g.lineWidth=6;g.strokeStyle='#fff';g.stroke()}
+  box(24,y,342,80,19,lock?'#4a4470':next?'#ffe14a':'#4dff88');face(72,y+40,v.kit,lock);const c=lock?'#ffffffb0':INK;
+  label(`${i+1}. ${v.full}`,116,y+36,18,c,'left',0,true);label('Rating '+rate(20+5*i),116,y+58,12,c,'left');
+  if(next){box(272,y+22,80,36,18,'#ff2bd6',3);label('PLAY',312,y+46,16,'#fff','center',0,true)}
+  else if(done){label('BEATEN ✓',350,y+40,13,INK,'right');label('Tap to replay',350,y+57,10,INK,'right')}});
+ backBtn(708,48);g.restore()}
+function rivalScreen(){const v=RIVALS[rival];backdrop();label(v.full.toUpperCase(),195,80,34,'#ffe14a','center',10,true);
+ box(30,110,330,500,26,'#6f62a8');g.save();g.beginPath();g.roundRect(46,126,298,308,18);g.fillStyle='#c9d6f5';g.fill();g.clip();g.translate(208,418);athlete(0,0,1.65,v.kit,null,{x:1,t:1,arm:null},true,1,0);g.restore();
+ g.beginPath();g.roundRect(46,126,298,308,18);g.lineWidth=3;g.strokeStyle=INK;g.stroke();box(276,138,56,30,15,'#ffe14a',2.5);label(rate(20+5*rival),304,159,16,INK);
+ label(v.about,195,472,14);label(`“${v.line}”`,195,514,18,'#ff9ce8','center',0,true);
+ label(`First to ${v.to}, win by 2`,195,556,14,'#ffe14a');label(rival<career.beaten?'Already beaten':`Win to reach ${rate(25+5*rival)}`,195,584,13,'#d9d2ff');
+ chunky(40,640,310,60,'#ffe14a','#c99a1c');label('PLAY MATCH',195,680,26,INK,'center',0,true);backBtn(724,46);g.restore()}
+function screens(){if(state==='mode'){modeScreen();return}
+ if(state==='career'){careerScreen();return}
+ if(state==='rival'){rivalScreen();return}
+ if(state==='help'){helpScreen();return}
  if(state==='level'){levelScreen();return}
  if(state==='menu'){titleScreen();return}
  g.fillStyle='#14102ad9';g.fillRect(0,0,W,H);
- {const title=state==='menu'?['KITCHEN','RALLY']:state==='quit'?['QUIT MATCH?']:[you>them?'YOU WIN!':'THEY WIN'];
+ {const title=state==='menu'?['KITCHEN','RALLY']:state==='quit'?['QUIT MATCH?']:[you>them?(outcome&&outcome.fresh&&rival===5?'CHAMPION!':'YOU WIN!'):'THEY WIN'];
   g.save();g.textAlign='center';g.lineJoin='round';g.font=`italic 900 ${state==='menu'?54:44}px system-ui,sans-serif`;g.lineWidth=10;g.strokeStyle=INK;
   title.forEach((t,i)=>{const y=H*.25+i*56;g.strokeText(t,W/2,y);g.fillStyle=i?'#ff2bd6':'#ffe14a';g.fillText(t,W/2,y)});g.restore();
-  if(state==='menu')pickle(W/2,H*.43,30,last/600);else text(you+' - '+them,H*.38,30)}
+  if(state==='menu')pickle(W/2,H*.43,30,last/600);else text(you+' - '+them,H*.38,30);
+  if(state==='over'&&outcome){const{old,won}=outcome,now=career.r;text(now===old?'Rating stays '+rate(now):`Rating ${rate(old)} → ${rate(now)}`,H*.44,22,now>old?'#4dff88':now<old?'#ff7a6b':'#d9d2ff')}}
  buttons().forEach(b=>{g.fillStyle=b.main?'#ffe14a':'#ffffff';g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,28);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke();text(b.label,b.y+35,20,INK)})}
 function text(t,y,s,col='#fff'){g.fillStyle=col;g.font=`800 ${s}px system-ui,sans-serif`;g.textAlign='center';g.fillText(t,W/2,y,W-20)}
 let last=0;
@@ -388,7 +463,7 @@ function frame(t){
  [youS,themS].forEach(q=>q.x+=(q.t-q.x)*(1-Math.exp(-9*dt)));
  aim.t-=1/60;if(aim.t>0){const[x,y]=P(aim.x,aim.y);g.strokeStyle='#e6f23a';g.lineWidth=3;g.beginPath();g.moveTo(x-8,y-8);g.lineTo(x+8,y+8);g.moveTo(x+8,y-8);g.lineTo(x-8,y+8);g.stroke()}
  let a=0;if(ball){if(!ball.toMe&&ball.stretch)a=Math.min(1,Math.max(0,(ball.p-.5)*2.5));else if(ball.ps)a=Math.max(0,1-ball.p/.45)}
- {const[px,py]=P(opp.x+.22*themS.x,opp.y);g.save();athlete(px,py,P(0,opp.y)[2]*W/390,THEM,opSw,themS,!!(ball&&!ball.toMe&&near),dt,a*(opp.lean||1));g.restore()}
+ {const[px,py]=P(opp.x+.22*themS.x,opp.y);g.save();athlete(px,py,P(0,opp.y)[2]*W/390,rival<0?THEM:RIVALS[rival].kit,opSw,themS,!!(ball&&!ball.toMe&&near),dt,a*(opp.lean||1));g.restore()}
  if(ball&&ball.y<.5)drawBall();
  drawNet();
  if(ball&&!ball.toMe&&wait<=0)me-=Math.max(-.6*dt,Math.min(.6*dt,me));
