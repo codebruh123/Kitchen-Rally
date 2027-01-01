@@ -16,7 +16,16 @@ canvas{display:block;width:100%;height:100%;max-width:520px;margin:auto;touch-ac
 <script>
 const c=document.getElementById('c');let g=c.getContext('2d'),bg=null,mySw=null,opSw=null;
 let W,H,state='menu',you=0,them=0,rally=0,best=0,ball,msg='',msgT=0,me=0,opp={x:0,y:.1,tx:0,ty:.1},wait=0,start=null,myY=.93,myTY=.93,dinks=0,pushed=false;
-const win_=()=>Math.max(.025,.035-dinks*.003);
+// difficulty levels: Hard is the original tuning
+const LEVELS={easy:{name:'EASY',T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3,.6],err:2,run:1.25},
+ medium:{name:'MEDIUM',T:1.14,win:1.25,slider:1.18,reach:.9,attack:[0,.5,.75],err:1.5,run:1.1},
+ hard:{name:'HARD',T:1,win:1,slider:1,reach:1,attack:[0,.7,.9],err:1,run:1}};
+let level='medium';
+try{const s=localStorage.getItem('level');if(LEVELS[s])level=s}catch(e){}
+let D=LEVELS[level];
+function setLevel(l){level=l;D=LEVELS[l];try{localStorage.setItem('level',l)}catch(e){}}
+const win_=()=>Math.max(.025,.035-dinks*.003)*D.win;
+const good_=()=>Math.max(.1,.16-dinks*.01)*D.win;
 try{best=+localStorage.getItem('best')||0}catch(e){}
 function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);bg=null}
 addEventListener('resize',size);size();
@@ -28,7 +37,7 @@ function say(t){msg=t;msgT=1.4;if(/^Perfect/.test(t))streak++;else if(/^(Nice|Dr
 let ac;
 function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
 function pop(f){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+.06);v.gain.setValueAtTime(.5,t);v.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.1)}
-function shot(x1,y1,T,h,toMe){pop(toMe?950:1150);const z0=ball?ball.z:.1,n=ball?ball.n+1:0,pq=ball?.q??1,ps=ball?.stretch;ball={ps,pq,n,z0,x0:ball?ball.x:0,y0:ball?ball.y:.1,x1,y1,T:T*.88*Math.max(.7,1-rally*.02),h,p:0,toMe,x:0,y:0,z:z0,done:false}}
+function shot(x1,y1,T,h,toMe){pop(toMe?950:1150);const z0=ball?ball.z:.1,n=ball?ball.n+1:0,pq=ball?.q??1,ps=ball?.stretch;ball={ps,pq,n,z0,x0:ball?ball.x:0,y0:ball?ball.y:.1,x1,y1,T:T*.88*Math.max(.7,1-rally*.02)*(toMe?D.T:1),h,p:0,toMe,x:0,y:0,z:z0,done:false}}
 function serve(){rally=0;dinks=0;pushed=false;myY=myTY=.93;ball=null;mySw=opSw=null;opp.slow=false;youS.t=themS.t=1;const even=(serving?you:them)%2===0;
  if(serving){sx=even?.5:-.5;me=sx;myY=myTY=1.04;opp.x=opp.tx=-sx;opp.y=opp.ty=-.05;ready=true;clock=0}
  else{sx=even?-.5:.5;opp.x=opp.tx=sx;opp.y=opp.ty=-.05;me=-sx;myY=myTY=1.04;toss=1.2}}
@@ -44,10 +53,11 @@ function doServe(){ready=false;served={m:meter,t:.9};mySw={type:'lob',side:1,t:0
  else{serveTo(sx,1.04,-sx,deep?.07:.27-(m-.3)*.35,.8,deep?1.2:1.5,false);opp.tx=ball.x1;opp.ty=ball.y1;ball.winner=deep&&Math.random()<.03;say(deep?'Perfect serve':'Serve is in');opp.slow=deep}}
 function oppServe(){opSw={type:'lob',side:1,t:0};
  const v=Math.random();
- if(v>=.03&&v<.04){serveTo(sx,-.05,-sx,1.12,.85,1.6,false);ball.mark=[-sx,1.12];ball.theirs=true;ball.out='Their serve was long'}
- else if(v<.03){serveTo(sx,-.05,0,.5,1,.8,false);ball.h=.03;ball.net=true;ball.theirs=true;ball.out='Their serve hit the net'}
+ if(v>=.03*D.err&&v<.04*D.err){serveTo(sx,-.05,-sx,1.12,.85,1.6,false);ball.mark=[-sx,1.12];ball.theirs=true;ball.out='Their serve was long'}
+ else if(v<.03*D.err){serveTo(sx,-.05,0,.5,1,.8,false);ball.h=.03;ball.net=true;ball.theirs=true;ball.out='Their serve hit the net'}
  else{serveTo(sx,-.05,-sx,rnd(.74,.85),.8,1.5,true);myTY=ball.y1;opp.tx=0;opp.ty=.04}}
 function board(){const R=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+ R(10,66,66,17,8,'#1f1a3ae8');g.font='800 10px system-ui,sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText(D.name,43,78);
  R(10,8,118,54,10,'#1f1a3ae8');
  [['YOU',you,true,'#ff6b57'],['THEM',them,false,'#2fbf9a']].forEach(([n,sc,m,col],i)=>{const y=27+i*26;R(10,8+i*27,5,27,0,col);
   g.font='800 13px system-ui,sans-serif';g.fillStyle='#fff';g.textAlign='left';g.fillText(n,24,y);g.font='800 17px system-ui,sans-serif';g.textAlign='right';g.fillStyle='#ffcf7a';g.fillText(sc,116,y+1);
@@ -58,8 +68,8 @@ function hit(type,dir=0){
  const b=ball;if(!b||!b.toMe||b.done)return;
  if(b.p<.6){say('Too early');return}
  opp.slow=false;
- const gap=Math.max(0,Math.abs(b.x1-me)-.7*Math.max(0,1-b.p)*b.T),lunge=gap>.2;mySw={type:b.smash&&type==='drive'?'smash':type,side:b.side||1,t:0};if(gap>.45){swing=.25;return}
- const off=Math.abs(b.p-1),perfect=!lunge&&off<win_(),good=off<(lunge?.07:Math.max(.1,.16-dinks*.01));
+ const gap=Math.max(0,Math.abs(b.x1-me)-.7*D.run*Math.max(0,1-b.p)*b.T),lunge=gap>.2;mySw={type:b.smash&&type==='drive'?'smash':type,side:b.side||1,t:0};if(gap>.45){swing=.25;return}
+ const off=Math.abs(b.p-1),perfect=!lunge&&off<win_(),good=off<(lunge?.07*D.win:good_());
  b.done=true;
  const aimX=type==='dink'?dir*.68:b.x+dir*.68,wide=Math.abs(aimX)>1,side=Math.abs(aimX)>.45;
  const toNet=type==='drive'&&!side;
@@ -73,7 +83,7 @@ function hit(type,dir=0){
  const tx=Math.max(-.95,Math.min(.95,aimX+rnd(-.05,.05))),ry=type==='drive'&&net?.3:{dink:.3,drive:.08,lob:.04}[type];
  const wrong=Math.abs(opp.tx-opp.x)>.1&&(opp.tx-opp.x)*(tx-opp.x)<0;
  const dist=Math.hypot(tx-opp.x,(ry-opp.y)*(ry<opp.y?3:2.2))+(wrong?.25:0);
- const reach={dink:.95,drive:.9,lob:1.15}[type]*[1,1.15,1.35][q]*(1+you*.02)*(b.smash&&type==='drive'?.6:1)*(lunge?1.3:1)*rnd(.9,1.1);
+ const reach={dink:.95,drive:.9,lob:1.15}[type]*[1,1.15,1.35][q]*(1+you*.02)*(b.smash&&type==='drive'?.6:1)*(lunge?1.3:1)*D.reach*rnd(.9,1.1);
  const drop=type==='dink'&&b.n===0,winner=!drop&&dist>reach;aim={x:tx,y:ry,t:.8};
  const [y,T,h]={dink:[.3,1,.12],drive:[.08,.65,.07],lob:[.04,1.35,.6]}[type];
  shot(tx,y,T,h,false);ball.winner=winner;ball.type=type;ball.q=q;ball.stretch=!drop&&!winner&&dist>reach*(type==='dink'?.9:.75);if(drop){ball.T*=1.4;ball.h=.35}
@@ -101,7 +111,7 @@ function reply(){
  const kind=battle?(r<.82?'dink':r<.91?'drive':'lob'):(r<.35?'drive':r<.8?'dink':'lob');
  if(kind==='dink')dinks++;else dinks=0;
  // their errors depend on the shot you hit them; none on the return of your serve
- if(ball.type){const[pn,po]=ball.stretch||ball.smashed?[.12,.1]:[[.08,.07],[.05,.04],[.03,.02]][ball.q],v=Math.random();
+ if(ball.type){const[pn,po]=ball.stretch||ball.smashed?[.12*D.err,.1*D.err]:[[.08,.07],[.05,.04],[.03,.02]][ball.q].map(n=>n*D.err),v=Math.random();
   if(v<pn){opSw={type:kind,side:ball.side||1,t:0};shot(ball.x*.6,.5,.6,.04,false);ball.net=true;ball.theirs=true;ball.out='They netted it';return}
   if(v<pn+po*(kind==='dink'?.35:1)){wildShot(kind);return}}
  const [y,T,h]={drive:[myTY,.85,.08],dink:[.7,Math.max(.55,1.15*Math.pow(.88,dinks)),.1],lob:[.99,1.6,.62]}[kind];
@@ -116,7 +126,9 @@ function reply(){
  // after hitting, they either charge the net or stay back
  opp.ty=battle||kind==='dink'||Math.random()<.6?.3:.08;if(ball.ps&&ball.n>=2){ball.smash=ball.air=true;ball.y1=myTY=.74;ball.T=1.1;ball.h=.3;say('Smash it! Swipe up')}
  if(ball.smash)ball.x1=me*.5;
- else if(ball.n>=2&&Math.random()<[.4,.7,.9][ball.pq]){const behind=Math.abs(me)>.2&&Math.random()<.3,side=behind?Math.sign(me):me>.1?-1:me<-.1?1:Math.random()<.5?-1:1;ball.x1=side*rnd(.65,.85)}
+ else if(ball.n>=2&&Math.random()<D.attack[ball.pq]){const behind=Math.abs(me)>.2&&Math.random()<.3,side=behind?Math.sign(me):me>.1?-1:me<-.1?1:Math.random()<.5?-1:1;ball.x1=side*rnd(.65,.85)}
+ // after your perfect shot they can't attack: the return stays within a comfortable step
+ if(ball.pq===0){const r=.6*ball.T;ball.x1=Math.max(me-r,Math.min(me+r,ball.x1))}
  opp.tx=opp.x*(dinked?.1:ball.pq===0||ball.ps?.67:kind==='dink'?.1:.6)+rnd(-.1,.1)
 }
 c.onpointerdown=e=>{unlock();start={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)};
@@ -234,10 +246,12 @@ function drawNet(){const a=P(-1.1,.5),b=P(1.1,.5),h=H*.038;g.fillStyle='#1a14332
  cel(()=>{g.beginPath();g.roundRect(a[0],a[1]-h-3,b[0]-a[0],7,3)},'#fdf6e8','#c6bfd6',1.6,0,-3);[a,b].forEach(p=>cel(()=>{g.beginPath();g.roundRect(p[0]-4,p[1]-h-8,8,h+12,4)},'#4a5585','#2b3360',2,-3,0))}
 // menu, instructions and game-over screens, each with its own buttons
 function buttons(){if(state==='help'){const f=fit(),at=(go,x)=>({go,x:f.x+x*f.s,y:f.y+728*f.s,w:162*f.s,h:52*f.s});return[at('menu',24),at('page',204)]}
- if(state==='menu'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[at('play',40,630,310,68),at('help',70,708,250,54)]}
+ if(state==='menu'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[at('level',40,630,310,68),at('help',70,708,250,54)]}
+ if(state==='level'){const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});return[...PICKS.map(([id],i)=>at(id,40,262+i*122,310,90)),at('menu',110,672,170,54)]}
  const b=state==='over'?[['Play again','play',H*.52],['Main menu','menu',H*.52+72]]:[['Play','play',H*.52],['Instructions','help',H*.52+72]];
  return b.map(([label,go,y],i)=>({label,go,x:W/2-110,y,w:220,h:56,main:i===0}))}
 function menuTap(x,y){const b=buttons().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);if(!b)return;
+ if(LEVELS[b.go]){setLevel(b.go);hit('dink');return}
  if(b.go==='play'){hit('dink');return}
  if(b.go==='page'){helpPage=3-helpPage;helpStart=performance.now();return}
  if(b.go==='help'){helpPage=1;helpStart=performance.now()}
@@ -314,7 +328,20 @@ function titleScreen(){const f=fit(),now=performance.now();if(!menuStart)menuSta
   g.beginPath();g.roundRect(x+18,y+7,w-36,9,5);g.fillStyle='#ffffff66';g.fill();g.font=`italic 900 ${size}px system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText(label,x+w/2,y+h/2+size*.36)};
  btn(40,630,310,60,'#ffe14a','#c99a1c','PLAY!',28);btn(70,708,250,46,'#fff','#b9b3d6','HOW TO PLAY',17);
  g.restore()}
+// level picker, in the same style as the title screen; the last choice is highlighted
+const PICKS=[['easy','Slower ball, more time to swing','#4dff88','#2aa85a'],['medium','A fair match','#ffe14a','#c99a1c'],['hard','Fast ball, sharp opponent','#ff8ae8','#b93fa2']];
+function levelScreen(){const f=fit();g.save();g.fillStyle='#2fb5a0';g.fillRect(0,0,W,H);g.translate(f.x,f.y);g.scale(f.s,f.s);g.lineJoin=g.lineCap='round';g.textBaseline='alphabetic';g.textAlign='center';
+ g.fillStyle='#ffffff22';for(let y=20;y<780;y+=26)for(let x=(y/26%2)*13;x<390;x+=26){g.beginPath();g.arc(x,y,3,0,7);g.fill()}
+ const word=(s,y,size,col)=>{g.save();g.translate(195,y);g.rotate(-.05);g.font=`italic 900 ${size}px system-ui,sans-serif`;g.lineWidth=12;g.strokeStyle=INK;g.strokeText(s,0,7);g.fillStyle=INK;g.fillText(s,0,7);g.strokeText(s,0,0);g.fillStyle=col;g.fillText(s,0,0);g.restore()};
+ word('CHOOSE',130,56,'#fff');word('YOUR LEVEL',192,50,'#ffe14a');
+ const box=(x,y,w,h,col,shade,lw)=>{const p=(y,c)=>{g.beginPath();g.roundRect(x,y,w,h,30);g.fillStyle=c;g.fill();g.lineWidth=lw;g.strokeStyle=INK;g.stroke()};p(y+8,shade);p(y,col)};
+ PICKS.forEach(([id,about,col,shade],i)=>{const y=262+i*122,on=id===level;
+  if(on){g.beginPath();g.roundRect(29,y-11,332,112,40);g.lineWidth=7;g.strokeStyle='#fff';g.stroke()}
+  box(40,y,310,82,col,shade,4);g.fillStyle=INK;g.font='italic 900 30px system-ui,sans-serif';g.fillText(LEVELS[id].name,195,y+42);g.font='800 13px system-ui,sans-serif';g.fillText(about,195,y+66)});
+ box(110,672,170,46,'#fff','#b9b3d6',4);g.fillStyle=INK;g.font='italic 900 17px system-ui,sans-serif';g.fillText('BACK',195,701);
+ g.restore()}
 function screens(){if(state==='help'){helpScreen();return}
+ if(state==='level'){levelScreen();return}
  if(state==='menu'){titleScreen();return}
  g.fillStyle='#14102ad9';g.fillRect(0,0,W,H);
  {const title=state==='menu'?['KITCHEN','RALLY']:[you>them?'YOU WIN!':'THEY WIN'];
@@ -327,7 +354,7 @@ let last=0;
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000);last=t;msgT-=dt;
  if(state==='play'){
-  if(ready){clock+=dt;const c2=clock/.75%2;meter=c2<1?c2:2-c2}
+  if(ready){clock+=dt;const c2=clock/(.75*D.slider)%2;meter=c2<1?c2:2-c2}
   if(toss>0){toss-=dt;if(toss<=0)oppServe()}
   if(wait>0){const b=ball;if(b&&!b.net){b.v=(b.v??.7)*Math.pow(.15,dt);b.x+=(b.x1-b.x0)/b.T*b.v*dt;b.y+=(b.y1-b.y0)/b.T*b.v*dt;b.z=Math.max(0,b.z-dt*.3)}
    wait-=dt;if(wait<=0)serve()}
@@ -337,7 +364,7 @@ function frame(t){
    const zf=q=>b.wild?(q<1?b.z0*(1-q)+b.high*q+Math.sin(Math.PI*q)*b.h:b.high*Math.max(0,(b.f-q)/(b.f-1))):b.air?Math.max(0,q<1?b.z0*(1-q)+(b.smash?.2:.09)*q+Math.sin(Math.PI*q)*b.h:(b.smash?.2:.09)-(q-1)*(b.smash?.7:.3)):q<f?b.z0*(1-Math.min(q/f,1))+Math.sin(Math.PI*Math.min(q/f,1))*b.h:b.net?0:Math.max(.07,b.h*.45)*Math.max(0,Math.sin(Math.PI/2*(q-f)/(1-f)));
    b.z=zf(q);if(over){const end=b.air?1:f,NET=.135,bump=q<qc?q/qc:Math.max(0,(end-q)/(end-qc));b.z+=Math.max(0,NET-zf(qc))*Math.sin(Math.PI/2*bump)}
    if(b.net){if(q<1)b.z+=.035*q;else{const s=Math.min(1,(q-1)/.7);b.x=b.x1;b.y=b.y1+Math.sign(b.y0-.5)*.09*s;b.z=s<.6?.035*(1-(s/.6)**2):.012*Math.sin(Math.PI*(s-.6)/.4)}}
-   if(b.toMe){me+=Math.max(-.7*dt*slow,Math.min(.7*dt*slow,b.x1-me));if(q<=1&&Math.abs(b.x1-me)-.7*(1-q)*b.T>.45)b.far=true;if(!b.done&&(b.wild?q>=b.f:q>1.22))b.wild?point(true,'They hit it out'):point(false,b.far?'Couldn’t reach it':'Missed it')}
+   if(b.toMe){me+=Math.max(-.7*D.run*dt*slow,Math.min(.7*D.run*dt*slow,b.x1-me));if(q<=1&&Math.abs(b.x1-me)-.7*D.run*(1-q)*b.T>.45)b.far=true;if(!b.done&&(b.wild?q>=b.f:q>1+Math.max(.22,good_()+.02)))b.wild?point(true,'They hit it out'):point(false,b.far?'Couldn’t reach it':'Missed it')}
    else if(q>=(b.net?1.7:1))reply()}
   myY+=(myTY-myY)*dt*4;const ox=opp.tx-opp.x,oy=opp.ty-opp.y,step=Math.min(dt*4,(opp.slow?1:1.8)*dt/(Math.hypot(ox,oy*2.2)||1));opp.x+=ox*step;opp.y+=oy*step}
  if(!bg)bg=makeBg();g.clearRect(0,0,W,H);g.drawImage(bg,0,0,W,H);g.lineJoin=g.lineCap='round';
@@ -359,7 +386,7 @@ function frame(t){
  if(ball&&ball.mark&&ball.p>=ball.f){const[mx,my]=P(...ball.mark);g.strokeStyle=g.fillStyle='#ff5a4f';g.lineWidth=3;g.beginPath();g.ellipse(mx,my,W*.045,W*.022,0,0,7);g.stroke();g.font='800 18px system-ui,sans-serif';g.textAlign='center';g.fillText('OUT',Math.max(24,Math.min(W-24,mx)),my>H-110?my-16:my+30)}
  if(ball&&ball.y>=.5)drawBall();
  if(ball&&ball.toMe){const[x,y,s]=P(ball.x,ball.y),r=W*.036*s,by=y-ball.z*H*.45;
-  if(ball.toMe){const gap=Math.max(0,Math.abs(ball.x1-me)-.7*Math.max(0,1-ball.p)*ball.T),lunge=gap>.2,off=ball.p-1,ok=gap<=.45&&Math.abs(off)<(lunge?.07:Math.max(.1,.16-dinks*.01));
+  if(ball.toMe){const gap=Math.max(0,Math.abs(ball.x1-me)-.7*D.run*Math.max(0,1-ball.p)*ball.T),lunge=gap>.2,off=ball.p-1,ok=gap<=.45&&Math.abs(off)<(lunge?.07*D.win:good_());
    const best_=ok&&!lunge&&Math.abs(off)<win_();g.strokeStyle=ok?(best_?'#ff2bd6':'#4dff88'):off>0&&gap<=.45?'#ff5a4f':'#ffffffaa';g.lineWidth=best_?9:ok?5:3;g.beginPath();g.arc(x,by,r+Math.max(0,1-ball.p)*W*.15,0,7);g.stroke();
    if(lunge&&gap<=.45&&ball.p>.66){g.fillStyle='#fff';g.font='800 14px system-ui,sans-serif';g.textAlign='center';g.fillText('Stretch!',x,by-r-16)}}}
  if(state==='play'){board();shout()}
