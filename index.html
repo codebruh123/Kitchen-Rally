@@ -25,9 +25,9 @@ canvas{display:block;width:100%;height:100%;max-width:520px;margin:auto;touch-ac
 const c=document.getElementById('c');let g=c.getContext('2d'),bg=null,mySw=null,opSw=null;
 let W,H,state='menu',you=0,them=0,rally=0,best=0,ball,msg='',msgT=0,me=0,opp={x:0,y:.1,tx:0,ty:.1},wait=0,start=null,myY=.93,myTY=.93,dinks=0,pushed=false;
 // difficulty levels: Hard is the original tuning
-const LEVELS={easy:{name:'EASY',T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3,.6],err:2,run:1.25},
- medium:{name:'MEDIUM',T:1.14,win:1.25,slider:1.18,reach:.9,attack:[0,.5,.75],err:1.5,run:1.1},
- hard:{name:'HARD',T:1,win:1,slider:1,reach:1,attack:[0,.7,.9],err:1,run:1}};
+const LEVELS={easy:{name:'EASY',off:.5,dsm:.7,T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3,.6],err:2,run:1.25},
+ medium:{name:'MEDIUM',off:0.4,dsm:.55,T:1.14,win:1.25,slider:1.18,reach:.9,attack:[0,.5,.75],err:1.5,run:1.1},
+ hard:{name:'HARD',off:0.25,dsm:.4,T:1,win:1,slider:1,reach:1,attack:[0,.7,.9],err:1,run:1}};
 let level='medium';
 try{const s=localStorage.getItem('level');if(LEVELS[s])level=s}catch(e){}
 let D=LEVELS[level];
@@ -41,17 +41,17 @@ const shades=()=>{[-1,1].forEach(q=>ink(()=>g.roundRect(q*7-6,-134,12,8,3),INK))
 const specs=()=>{[-1,1].forEach(q=>{g.beginPath();g.arc(q*6.5,-130,5.5,0,7);g.lineWidth=1.8;g.strokeStyle=INK;g.stroke()})};
 const crown=()=>ink(()=>{g.moveTo(-15,-148);g.lineTo(-17,-170);g.lineTo(-7,-160);g.lineTo(0,-174);g.lineTo(7,-160);g.lineTo(17,-170);g.lineTo(15,-148);g.closePath()},'#ffd23f',2.4);
 const RIVALS=[
- {name:'ROOKIE',full:'The Rookie',about:'Still learning. Makes plenty of mistakes.',line:'Is this the right end?',to:7,T:1.42,win:1.65,slider:1.55,reach:.7,attack:[0,.1,.3],err:2.7,run:1.3,mix:[[.92,.04],[.1,.8]],
+ {name:'ROOKIE',off:.55,dsm:.75,full:'The Rookie',about:'Still learning. Makes plenty of mistakes.',line:'Is this the right end?',to:7,T:1.42,win:1.65,slider:1.55,reach:.7,attack:[0,.1,.3],err:2.7,run:1.3,mix:[[.92,.04],[.1,.8]],
   kit:kit('#f4bd95','#d98d72','#7ccf5a','#529c37','#ff8a65','#d9603d',{hair:'#d9822b',hairS:'#a85c16',gear:specs})},
- {name:'BANGER',full:'The Banger',about:'Drives nearly everything at you.',line:'Dinks are for snacks.',to:7,T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3,.5],err:2,run:1.25,mix:[[.3,.62],[.8,.12]],
+ {name:'BANGER',off:.5,dsm:.65,full:'The Banger',about:'Drives nearly everything at you.',line:'Dinks are for snacks.',to:7,T:1.33,win:1.5,slider:1.43,reach:.8,attack:[0,.3,.5],err:2,run:1.25,mix:[[.3,.62],[.8,.12]],
   kit:kit('#c98a63','#9d6245','#ff8a2a','#cc630f','#3b3b55','#22223a',{gear:band('#ff4d4d')})},
- {name:'LOBBER',full:'The Lobber',about:'Keeps pushing you to the baseline.',line:'Look up!',to:11,T:1.23,win:1.38,slider:1.3,reach:.87,attack:[0,.4,.65],err:1.7,run:1.18,mix:[[.5,.05],[.15,.25]],
+ {name:'LOBBER',off:.45,dsm:.6,full:'The Lobber',about:'Keeps pushing you to the baseline.',line:'Look up!',to:11,T:1.23,win:1.38,slider:1.3,reach:.87,attack:[0,.4,.65],err:1.7,run:1.18,mix:[[.5,.05],[.15,.25]],
   kit:kit('#f0c6a6','#d49a7c','#6a8cff','#4560cc','#ffe14a','#c99a1c',{hair:'#6b3f2c',hairS:'#43261f',gear:cap('#4560cc')})},
- {name:'WALL',full:'The Wall',about:'Patient dinker who rarely misses.',line:'I can do this all day.',to:11,T:1.14,win:1.25,slider:1.18,reach:.95,attack:[0,.4,.6],err:.8,run:1.12,mix:[[.94,.02],[.1,.82]],
+ {name:'WALL',off:.35,dsm:.3,full:'The Wall',about:'Patient dinker who rarely misses.',line:'I can do this all day.',to:11,T:1.14,win:1.25,slider:1.18,reach:.95,attack:[0,.4,.6],err:.8,run:1.12,mix:[[.94,.02],[.1,.82]],
   kit:kit('#8a5a44','#663e2f','#8d87a8','#635d80','#4dd58a','#2aa85a',{gear:band('#fff')})},
- {name:'SPEEDSTER',full:'The Speedster',about:'Reaches almost everything.',line:'Too slow!',to:11,T:1,win:1.05,slider:1.02,reach:1.1,attack:[0,.6,.85],err:1.3,run:1.05,
+ {name:'SPEEDSTER',off:.3,dsm:.45,full:'The Speedster',about:'Reaches almost everything.',line:'Too slow!',to:11,T:1,win:1.05,slider:1.02,reach:1.1,attack:[0,.6,.85],err:1.3,run:1.05,
   kit:kit('#b8785a','#8c5345','#21c7d9','#1193a3','#ff2bd6','#b3179a',{hair:'#ffe14a',hairS:'#c99a1c',gear:shades})},
- {name:'CHAMPION',full:'The Champion',about:'Mixes it up and attacks any opening.',line:'Show me what you have.',to:11,T:.95,win:.95,slider:.95,reach:1.04,attack:[0,.75,.92],err:.8,run:1,mix:[[.75,.14],[.38,.38]],
+ {name:'CHAMPION',off:.2,dsm:.35,full:'The Champion',about:'Mixes it up and attacks any opening.',line:'Show me what you have.',to:11,T:.95,win:.95,slider:.95,reach:1.04,attack:[0,.75,.92],err:.8,run:1,mix:[[.75,.14],[.38,.38]],
   kit:kit('#a96b4c','#7f4b35','#3a2f6b','#241c47','#ffd23f','#c9971a',{gear:crown})}];
 // ratings are kept in tenths, so 25 means 2.5
 let rival=-1,career={r:20,best:20,beaten:0},outcome=null;
@@ -73,9 +73,9 @@ let look={skin:1,hair:1,shirt:0,bot:0,pad:0,body:0,style:1,skirt:0,head:2},feats
 const owned=i=>i<2||career.beaten>=i-1;
 const hatOwned=i=>i<4||(i===4?feats.chef:feats.crown);
 try{const o=JSON.parse(localStorage.getItem('feats'))||{};for(const k in feats)feats[k]=o[k]===true}catch(e){}
-function earn(k){if(tut||feats[k])return;feats[k]=true;newHats.push(k==='chef'?'Chef hat':'Crown');drops.push({k:'head',i:k==='chef'?4:5});try{localStorage.setItem('feats',JSON.stringify(feats))}catch(e){}}
+function earn(k){if(tut||drill||feats[k])return;feats[k]=true;newHats.push(k==='chef'?'Chef hat':'Crown');drops.push({k:'head',i:k==='chef'?4:5});try{localStorage.setItem('feats',JSON.stringify(feats))}catch(e){}}
 // a dink rally counts both players' dinks in a row
-function countDink(isDink){dinkRun=isDink?dinkRun+1:0;if(dinkRun===15&&!feats.chef&&!tut){earn('chef');say('Chef hat unlocked!')}}
+function countDink(isDink){dinkRun=isDink?dinkRun+1:0;if(dinkRun===15&&!feats.chef&&!tut&&!drill){earn('chef');say('Chef hat unlocked!')}}
 function wear(l){const a=SKINS[l.skin],h=HAIRS[l.hair],t=SHIRTS[l.shirt],b=BOTS[l.bot];Object.assign(YOU,{sk:a[0],skS:a[1],hair:h[0],hairS:h[1],tail:h[2],tailS:h[3],sh:t[0],shS:t[1],bot:b[0],botS:b[1],pad:l.pad,body:l.body,style:l.style,skirt:!!l.skirt,head:l.head})}
 let stats={rally:0,perfect:0,winners:0},timing=null,fx=[],shake=0;
 function newMatch(){stats={rally:0,perfect:0,winners:0};newHats=[];timing=null;fx=[];shake=0;bg=null;if(rival<0)D=LEVELS[level];else D=RIVALS[rival];you=them=0;streak=0;serving=true;wait=0;state='play';msg='';outcome=null;onMatchStart();serve()}
@@ -97,7 +97,7 @@ function shot(x1,y1,T,h,toMe){const z0=ball?ball.z:.1,n=ball?ball.n+1:0,pq=ball?
 function serve(){if(!tut)onServe();rally=0;dinks=0;dinkRun=0;pushed=false;myY=myTY=.93;ball=null;mySw=opSw=null;opp.slow=false;youS.t=themS.t=1;const even=(serving?you:them)%2===0;
  if(serving){sx=even?.5:-.5;me=sx;myY=myTY=1.04;opp.x=opp.tx=-sx;opp.y=opp.ty=-.05;ready=true;clock=0}
  else{sx=even?-.5:.5;opp.x=opp.tx=sx;opp.y=opp.ty=-.05;me=-sx;myY=myTY=1.04;toss=1.2;Sound.toss()}}
-function point(mine,why){if(!mine)streak=0;if(mine&&ball&&ball.winner)stats.winners++;played++;try{localStorage.setItem('points',played)}catch(e){}
+function point(mine,why){if(drill){drillFault(why);return}if(!mine)streak=0;if(mine&&ball&&ball.winner)stats.winners++;played++;try{localStorage.setItem('points',played)}catch(e){}
  if(why==='Missed it')timing={off:.25,t:1.4};if(ball){ball.toMe=false;ball.done=true;ball.air=true}ready=false;toss=0;
  if(mine===serving){mine?you++:them++;res=mine?'Your point':'Their point'}else{serving=mine;res='Side out'}
  say(why);msg='';msgT=0;onPoint(mine,why,res!=='Side out');
@@ -141,7 +141,7 @@ function tutHit(type,dir){const q=STEPS[tut.i];if(tut.phase!=='go')return;
  mySw={type,side:1,t:0};const[y,T,h]={dink:[.3,1,.12],drive:[.08,.65,.07],lob:[.04,1.35,.6]}[type];
  shot(dir*.68,y,T,h,false);ball.type=type;ball.q=0;opp.tx=opp.x+(ball.x1-opp.x)*.5;tut.phase='sent';say('Perfect '+type)}
 function nextStep(){if(++tut.i<STEPS.length)setStep();else endTut('ready')}
-function endTut(to){markSeen();tut=null;ball=null;ready=false;toss=0;wait=0;msgT=0;served.t=0;D=LEVELS[level];state=to}
+function endTut(to){to=tutBack||to;tutBack=null;markSeen();tut=null;ball=null;ready=false;toss=0;wait=0;msgT=0;served.t=0;D=LEVELS[level];state=to}
 const inSkip=(x,y)=>x>=W-82&&x<=W-14&&y>=18&&y<=52;
 function tutorialHud(){const q=STEPS[tut.i],t=(performance.now()/1500)%1;
  box(8,8,W-16,86,18,'#6f62a8',3);label(`${q.title}  ${tut.i+1} of ${STEPS.length}`,22,36,18,'#ffe14a','left',5,true);
@@ -155,37 +155,115 @@ function tutorialHud(){const q=STEPS[tut.i],t=(performance.now()/1500)%1;
  if(q.id==='drive')swipe(W*.78,H*.75,W*.78,H*.64);
  else if(q.id==='lob')swipe(W*.84,H*.65,W*.7,H*.74);
  else{const x=W*.76,y=q.id==='serve'?H-190:H*.68;ripple(x,y);hand([x+(1-press)*6,y+(1-press)*12])}}
+// ===== TRAINING: drills against a coach who feeds you balls. No score, rating or unlocks. =====
+let drill=null,drillStars={dink:0,defence:0,attack:0,serving:0},tutBack=null;
+try{const o=JSON.parse(localStorage.getItem('drills'))||{};for(const k in drillStars)drillStars[k]=Math.max(0,Math.min(3,o[k]|0))}catch(e){}
+// balls 1-3 at Rookie speed, 4-7 Easy, 8-10 Medium
+const DRILL_SPEED=[{label:'SLOW',T:1.42,win:1.65,run:1.3,slider:1.55},{label:'EASY',T:1.33,win:1.5,run:1.25,slider:1.43},{label:'MEDIUM',T:1.14,win:1.25,run:1.1,slider:1.18}];
+// goals are [one, two, three stars]; 'slow' and 'easy' are the last ball at that speed
+const DRILLS={dink:{go:'drill',name:'Dinking',balls:10,slow:3,easy:7,goal:[3,4,5],count:'STRETCHED'},defence:{go:'defence',name:'Defence',balls:10,slow:3,easy:7,goal:[5,7,9],count:'GOT BACK'},attack:{go:'attack',name:'Attack',balls:10,slow:3,easy:7,goal:[5,7,9],count:'IN THE GAP'},serving:{go:'serving',name:'Serving',balls:10,slow:3,easy:7,goal:[7,8,9],count:'SERVES IN'}};
+const drillStage=n=>n<=DRILLS[drill.kind].slow?0:n<=DRILLS[drill.kind].easy?1:2;
+function drillSpeed(){D={name:'DRILL',slider:1,reach:1,attack:[0,0,0],err:0,...DRILL_SPEED[drillStage(drill.n)]}}
+function startDrill(kind){bg=null;fx=[];timing=null;shake=0;tut=null;rival=-1;you=them=0;streak=0;stats={rally:0,perfect:0,winners:0};serving=true;outcome=null;state='play';msg='';msgT=0;banner=null;
+ drill={kind,n:0,good:0,early:0,late:0,aim:0,stars:0,wrong:0,wide:0,short:0,long:0,perfect:0,missed:0};D={name:'DRILL',slider:1,reach:1,attack:[0,0,0],err:0,...DRILL_SPEED[0]};
+ ball=null;mySw=opSw=null;served.t=0;ready=false;toss=0;opp.slow=false;youS.t=themS.t=1;me=0;myY=myTY=.7;opp.x=opp.tx=.5;opp.y=opp.ty=.3;wait=1.4;if(kind==='serving')drillNext()}
+// the coach leans to one side, so the other side is open
+const coachLean=()=>(Math.random()<.5?-1:1)*rnd(.45,.6);
+function coachShot(x){rally=0;dinks=0;pushed=false;myTY=.7;opSw={type:'dink',side:1,t:0};shot(x,.7,1.15,.12,true);Object.assign(ball,{kind:'dink',side:1,n:2,pq:1,stretch:false});opp.tx=coachLean();opp.ty=.3}
+// defence: the coach lobs you from the net, and a well timed dink brings you back
+function defenceFeed(){me=0;myY=.7;myTY=.99;pushed=true;rally=0;dinks=0;opp.x=opp.tx=rnd(-.3,.3);opp.y=opp.ty=.3;opp.slow=false;opSw={type:'lob',side:1,t:0};
+ ball={x:opp.x,y:.3,z:.1,n:1,q:1,side:1};shot(rnd(-.5,.5),.99,1.6,.62,true);Object.assign(ball,{kind:'lob',side:1,pq:1,stretch:false})}
+function defenceJudge(){if(ball.type!=='dink'){drill.wrong++;say('Dink it to get back')}else if(ball.q<2){drill.good++;say('Back to the kitchen!');Haptic.buzz('win')}else say('Time it to get back');
+ ball.done=true;ball.air=true;wait=1.4}
+// attack: the coach stands to one side and sends an easy ball for you to drive past them
+function attackFeed(){const side=Math.random()<.5?-1:1;me=0;myY=myTY=.7;pushed=false;rally=0;dinks=0;opp.x=opp.tx=side*.6;opp.y=opp.ty=.3;opp.slow=false;opSw={type:'dink',side:1,t:0};
+ ball={x:opp.x,y:.3,z:.1,n:1,q:1,side:1};shot(rnd(-.15,.15),.7,1.15,.14,true);Object.assign(ball,{kind:'dink',side:1,pq:1,stretch:false})}
+function attackJudge(){if(ball.type!=='drive'){drill.wrong++;say('Drive it: swipe up')}else if(ball.winner){drill.good++;say('Into the gap!');Haptic.buzz('win')}else if(ball.q<2){drill.aim++;say('Aim at the empty side')}else say('Time it better');
+ ball.done=true;ball.air=true;wait=1.4}
+// serving: ten serves from alternate sides
+function serveFeed(){const side=drill.n%2?.5:-.5;sx=side;me=side;myY=myTY=1.04;opp.x=opp.tx=-side;opp.y=opp.ty=-.05;opp.slow=false;ball=null;served.t=0;clock=0;meter=0;ready=true}
+function serveJudge(){drill.good++;if(Math.abs(served.m-.7)<.025)drill.perfect++;Haptic.buzz('win');ball.done=true;ball.air=true;wait=1.2}
+function drillNext(){wait=0;if(drill.n>=DRILLS[drill.kind].balls){finishDrill();return}drill.n++;drillSpeed();if(drill.kind==='defence'){defenceFeed();return}if(drill.kind==='attack'){attackFeed();return}if(drill.kind==='serving'){serveFeed();return}me=0;myY=.7;opp.y=.3;ball=null;const x=rnd(-.4,.4);coachShot(x);ball.x=ball.x0=opp.x;ball.y=ball.y0=.3}
+function drillReply(){
+ if(drill.kind==='serving'){serveJudge();return}
+ if(drill.kind==='attack'){attackJudge();return}
+ if(drill.kind==='defence'){defenceJudge();return}
+ // only a perfect dink counts, just as the coach's tip says
+ if(ball.stretch&&ball.q===0){drill.good++;say('Stretched them!');Haptic.buzz('win')}
+ else if(ball.stretch)say('Close! Time it perfectly')
+ else if(ball.q===0)drill.aim++
+ if(drill.n>=10){ball.done=true;ball.air=true;wait=1.2;return}
+ drill.n++;drillSpeed();coachShot(rnd(-.6,.6))}
+function drillFault(why){if(ball){ball.toMe=false;ball.done=true;ball.air=true}if(why==='Missed it')timing={off:.25,t:1.4};if(why==='Missed it'||why==='Couldn’t reach it')drill.missed++;if(why==='Aimed too wide, out')drill.wide++;if(why==='Serve fault: in the kitchen')drill.short++;if(why==='Serve fault: too long')drill.long++;say(why);wait=1.5}
+function finishDrill(){const k=drill.kind;drill.stars=DRILLS[k].goal.filter(v=>drill.good>=v).length;if(drill.stars>drillStars[k]){drillStars[k]=drill.stars;try{localStorage.setItem('drills',JSON.stringify(drillStars))}catch(e){}}
+ ball=null;wait=0;msgT=0;banner=null;state='drilldone';Sound.ui()}
+function leaveDrill(){ready=false;drill=null;ball=null;wait=0;msgT=0;banner=null;served.t=0;D=LEVELS[level];state='training'}
+function coachSays(){if(drill.kind==='serving'){const{short,long,perfect}=drill;
+  if(short||long)return short>=long?[`${short} serve${short>1?'s':''} fell short.`,'Let the ball get into the green.']:[`${long} serve${long>1?'s':''} flew long.`,'Tap before it leaves the green.'];
+  return perfect?[`${perfect} perfect serve${perfect>1?'s':''}!`,'Perfect serves keep them back.']:['All safely in.','Now aim for the dark pocket.']}
+ if(drill.kind==='attack'){const{early,late,aim,wrong,wide,missed,good}=drill,list=[[wrong,['To attack, drive it:','swipe up.']],[aim,['You hit it near your coach.','Angle to the empty side.']],[wide,['You angled too wide.','A small angle is enough.']],[early,['You swung early.','Wait for the circle to close.']],[late,['You swung late.','Swipe as soon as it turns pink.']],[missed,['Some balls got past you.','Swing as the circle closes.']]].sort((a,b)=>b[0]-a[0]);
+  return list[0][0]?list[0][1]:good?['Deadly!','You found the gap every time.']:['Wait for the circle,','then drive to the empty side.']}
+ if(drill.kind==='defence'){const{early,late,wrong,missed,good}=drill,list=[[wrong,['Lobbed? Use a dink,','not a drive or lob.']],[early,['You swung early.','Wait for the circle to close.']],[late,['You swung late.','Tap as soon as it turns pink.']],[missed,['Some lobs got past you.','Swing as the circle closes.']]].sort((a,b)=>b[0]-a[0]);
+  return list[0][0]?list[0][1]:good?['Rock solid!','Back at the kitchen every time.']:['Wait for the circle,','then tap to dink.']}
+ const{early,late,aim,good}=drill,top=Math.max(early,late,aim),many=(n,w)=>`${n} dink${n>1?'s were':' was'} ${w}.`;
+ if(!top)return good>=3?['Nicely timed!','Keep stretching them.']:['Look where they are','and dink to the other side.'];
+ if(early===top)return[many(early,'early'),'Wait for the circle to close.'];
+ if(late===top)return[many(late,'late'),'Tap as soon as it turns pink.'];
+ return['Your timing was perfect.','Now aim away from them.']}
+function drillHud(){const q=DRILL_SPEED[drillStage(Math.max(1,drill.n))],k=DRILLS[drill.kind],def=drill.kind==='defence',att=drill.kind==='attack',srv=drill.kind==='serving',n=Math.max(1,drill.n);
+ box(8,4,W-16,88,18,'#2c2456',3);label(k.name.toUpperCase()+' DRILL',22,26,17,'#ffe14a','left',5,true);box(W-70,11,52,28,14,'#fff',2.5);label('✕',W-44,31,15,INK);
+ g.font='900 13px system-ui,sans-serif';g.fillStyle='#fff';g.textAlign='left';g.fillText(srv?'Tap in the green. The dark pocket is perfect':att?'Drive into the side your coach has left open':!def?'Perfect dinks to the open side stretch them':'Lobbed? Dink it to get back to the kitchen',22,46,W-44);
+ for(let i=0;i<k.balls;i++){g.beginPath();g.arc(28+i*17,64,5.5,0,7);g.fillStyle=i<drill.n-1?'#4dff88':i===drill.n-1?'#fff':'#5a4a90';g.fill();g.lineWidth=2;g.strokeStyle=INK;g.stroke()}
+ box(W-142,53,124,24,12,drill.good>=k.goal[0]?'#ffe14a':'#4dff88',2.5);label(`${k.count} ${drill.good} / ${k.goal[0]}`,W-80,69,11,INK,'center',0,true);
+ label(`BALL ${n} OF ${k.balls}  ·  SPEED: ${q.label}`,22,84,10,'#d9d2ff','left')}
+const drillStar=(x,y,rad,on)=>{g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?rad*.48:rad;g.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}g.closePath();g.fillStyle=on?'#ffe14a':'#2b2350';g.fill();g.lineWidth=2.5;g.strokeStyle=INK;g.stroke()};
+function trainingScreen(){backdrop();label('TRAINING',195,66,42,'#ffe14a','center',10,true);
+ chunky(30,92,330,58,'#fff','#b9b3d6');label('THE BASICS',52,118,19,INK,'left',0,true);label('Your first lesson: the controls',52,138,12,INK,'left');label(seen?'DONE ✓':'START',338,127,14,'#2aa85a','right',0,true);
+ [['DINKING','Stretch them 3 times',drillStars.dink],['DEFENCE','Dink your way back 5 times',drillStars.defence],['ATTACK','Drive into the gap 5 times',drillStars.attack],['SERVING','Land 7 of 10 serves',drillStars.serving]].forEach(([t,a,n],i)=>{const y=174+i*122,on=i<4;
+  box(24,y,342,108,20,on?'#6f62a8':'#4a4470');label(t,44,y+36,24,on?'#ffe14a':'#ffffffb0','left',6,true);label(a,44,y+62,13,on?'#fff':'#ffffffb0','left');
+  if(on){for(let k=0;k<3;k++)drillStar(56+k*30,y+85,12,k<n);box(268,y+64,80,34,17,'#4dff88',3);label(n?'REPLAY':'START',308,y+86,14,INK,'center',0,true)}else label('COMING SOON',44,y+91,12,'#d9d2ff','left',0,true)});
+ backBtn(708,48);g.restore()}
+function drillDoneScreen(){veil();box(30,120,330,450,28,'#6f62a8');label(drill.stars?'DRILL DONE!':'NOT QUITE!',195,182,40,'#ffe14a','center',10,true);label(DRILLS[drill.kind].name,195,212,15,'#d9d2ff');
+ drillStar(118,284,34,drill.stars>0);drillStar(195,268,40,drill.stars>1);drillStar(272,284,34,drill.stars>2);
+ label(drill.good,195,386,56,'#fff','center',9,true);label(drill.kind==='serving'?'of 10 serves landed in':drill.kind==='attack'?`drive${drill.good===1?'':'s'} into the gap`:drill.kind==='defence'?`time${drill.good===1?'':'s'} you got back to the kitchen`:`time${drill.good===1?'':'s'} you stretched them`,195,414,14,'#fff');
+ box(55,440,280,96,16,'#fff6e8',3);label('COACH SAYS',195,465,11,'#c8433f','center',0,true);coachSays().forEach((t,i)=>label(t,195,490+i*22,14,INK));
+ chunky(40,600,310,53,'#ffe14a','#c99a1c');label('RETRY',195,635,23,INK,'center',0,true);chunky(70,690,250,40,'#fff','#b9b3d6');label('TRAINING',195,718,17,INK,'center',0,true);g.restore()}
 function hit(type,dir=0){
  if(state==='quit')return;
  if(state!=='play')return;
  if(tut){tutHit(type,dir);return}
+ if(drill&&(drill.kind==='dink'||drill.kind==='serving')&&type!=='dink'){say('Just tap');return}
  if(ready){doServe();return}
  const b=ball;if(!b||!b.toMe||b.done)return;
- if(b.p<.6){say('Too early');timing={off:-.3,t:1.4};return}
+ if(b.p<.6){if(drill)drill.early++;say('Too early');timing={off:-.3,t:1.4};return}
  opp.slow=false;
  const gap=Math.max(0,Math.abs(b.x1-me)-.7*D.run*Math.max(0,1-b.p)*b.T),lunge=gap>.2;mySw={type:b.smash&&type==='drive'?'smash':type,side:b.side||1,t:0};if(gap>.45){swing=.25;return}
  const off=Math.abs(b.p-1),perfect=!lunge&&off<win_(),good=off<(lunge?.07*D.win:good_());
- b.done=true;timing={off:b.p-1,t:1.4,perfect,good};if(perfect)stats.perfect++;if(lunge)Sound.squeak();
+ b.done=true;timing={off:b.p-1,t:1.4,perfect,good};if(perfect)stats.perfect++;else if(drill&&(drill.kind==='dink'||!good))b.p<1?drill.early++:drill.late++;if(lunge)Sound.squeak();
  const aimX=type==='dink'?dir*.68:b.x+dir*.68,wide=Math.abs(aimX)>1,side=Math.abs(aimX)>.45;
  const toNet=type==='drive'&&!side;
  if(wide||Math.random()<(good?0:(type==='dink'?.3:.55)+(side?.15:0))){const why=wide?'Aimed too wide, out':(b.p<1?'Too early, ':'Too late, ')+(toNet?'into the net':'sent it wide');
   if(toNet)shot(b.x*.5,.5,.5,.03,false);else{const bx=(Math.sign(aimX)||Math.sign(b.x)||1)*1.3,by=.2,f=.8;shot(b.x+(bx-b.x)/f,b.y+(by-b.y)/f,1.1,.25,false);ball.f=f;ball.mark=[bx,by];ball.v=.15}
   ball.out=why;ball.net=toNet;say(why);return}
  countDink(type==='dink');
- rally++;stats.rally=Math.max(stats.rally,rally);if(rally>best){best=rally;try{localStorage.setItem('best',best)}catch(e){}}
+ rally++;stats.rally=Math.max(stats.rally,rally);if(rally>best&&!drill){best=rally;try{localStorage.setItem('best',best)}catch(e){}}
  const net=opp.y>.25,kitchen=myY<.8,q=perfect?0:good?1:2;
  
  if(type!=='dink')dinks=0;else if(q<2)pushed=false;myTY=pushed?.95:.7;
- const tx=Math.max(-.95,Math.min(.95,aimX+rnd(-.05,.05))),ry=type==='drive'&&net?.3:{dink:.3,drive:.08,lob:.04}[type];
+ const tx=Math.max(-.95,Math.min(.95,(type==='dink'&&perfect&&dir?Math.sign(dir)*.85:aimX)+rnd(-.05,.05))),ry=type==='drive'&&net?.3:{dink:.3,drive:.08,lob:.04}[type];
  const wrong=Math.abs(opp.tx-opp.x)>.1&&(opp.tx-opp.x)*(tx-opp.x)<0;
  const dist=Math.hypot(tx-opp.x,(ry-opp.y)*(ry<opp.y?3:2.2))+(wrong?.25:0);
  const reach={dink:.95,drive:.9,lob:1.15}[type]*[1,1.15,1.35][q]*(1+you*.02)*(b.smash&&type==='drive'?.6:1)*(lunge?1.3:1)*D.reach*rnd(.9,1.1);
- const drop=type==='dink'&&b.n===0,winner=!drop&&dist>reach;aim={x:tx,y:ry,t:.8};
+ const drop=type==='dink'&&b.n===0,battle=type==='dink'&&net&&!drop,squeeze=battle&&perfect&&dir&&dist>.4;
+ // in a dink battle a perfect dink to the open side stretches them, but doesn't win outright
+ const killed=!!(b.off&&type==='dink'&&perfect&&dir&&Math.abs(opp.tx)>.15&&dir*opp.tx<0);
+ const winner=drill?drill.kind==='attack'&&type==='drive'&&q<2&&tx*opp.x<0&&Math.abs(tx)>.4:killed||!drop&&!squeeze&&!(b.off&&type==='dink')&&dist>reach;aim={x:tx,y:ry,t:.8};
  const [y,T,h]={dink:[.3,1,.12],drive:[.08,.65,.07],lob:[.04,1.35,.6]}[type];
- shot(tx,y,T,h,false);ball.winner=winner;ball.type=type;ball.q=q;ball.stretch=!drop&&!winner&&dist>reach*(type==='dink'?.9:.75);if(drop){ball.T*=1.4;ball.h=.35}
+ shot(tx,y,T,h,false);ball.winner=winner;ball.type=type;ball.q=q;ball.stretch=!drop&&!winner&&(squeeze||dist>reach*(type==='dink'?.9:.75));if(drop){ball.T*=1.4;ball.h=.35}
  if(lunge){ball.T*=1.25;ball.h=Math.max(ball.h*1.6,.2);ball.stretch=false}
  if(type==='drive'){ball.T*=[.8,1,1.2][q];ball.h*=[.7,1,1.6][q]}
  if(b.smash&&type==='drive'){ball.T*=.65;ball.h=.02}
+ ball.duel=battle&&ball.stretch&&!lunge;
  ball.air=!winner&&ball.n>=2&&(type==='drive'?net:type==='dink'?net&&q===2:net&&q>0);
  if(ball.air){ball.y1=type==='lob'?.2:.3;if(type==='dink')ball.h=.25}
  opp.lean=Math.sign(tx-opp.x)||1;const k=winner?.65:ball.stretch?.85:1,ty=ball.air?ball.y1:type==='dink'?.3:.1;opp.tx=opp.x+(tx-opp.x)*k;opp.ty=opp.y+(ty-opp.y)*k
@@ -202,15 +280,17 @@ function wildShot(kind){const x0=ball.x,y0=ball.y,wide=kind==='dink'||Math.rando
  opp.ty=.3;opp.tx=opp.x*.5}
 function reply(){
  if(ball.out){point(!!ball.theirs,ball.out);return}
+ if(drill){drillReply();return}
  if(ball.winner){point(true,ball.smashed?'SMASHED IT!':Math.random()<.5?'WINNER!':'TOO GOOD!');return}
  const r=Math.random(),dinked=ball.type==='dink',battle=dinked&&opp.y>.25;
- const[[bd,bv],[ov,od]]=D.mix||[[.82,.09],[.35,.45]],kind=battle?(r<bd?'dink':r<bd+bv?'drive':'lob'):(r<ov?'drive':r<ov+od?'dink':'lob');
- if(kind==='dink')dinks++;else dinks=0;
- countDink(kind==='dink');
+ const duel=ball.duel,popUp=duel&&Math.random()<D.dsm,reset=duel&&!popUp;
+ const[[bd,bv],[ov,od]]=D.mix||[[.82,.09],[.35,.45]],kind=duel?'dink':battle?(r<bd?'dink':r<bd+bv?'drive':'lob'):(r<ov?'drive':r<ov+od?'dink':'lob');
+ if(kind==='dink'&&!popUp)dinks++;else dinks=0;
  // their errors depend on the shot you hit them; none on the return of your serve
  if(ball.type){const[pn,po]=ball.stretch||ball.smashed?[.12*D.err,.1*D.err]:[[.08,.07],[.05,.04],[.03,.02]][ball.q].map(n=>n*D.err),v=Math.random();
-  if(v<pn){opSw={type:kind,side:ball.side||1,t:0};shot(ball.x*.6,.5,.6,.04,false);ball.net=true;ball.theirs=true;ball.out='They netted it';return}
-  if(v<pn+po*(kind==='dink'?.35:1)){wildShot(kind);return}}
+  if(v<pn*2/3){opSw={type:kind,side:ball.side||1,t:0};shot(ball.x*.6,.5,.6,.04,false);ball.net=true;ball.theirs=true;ball.out='They netted it';return}
+  if(v<pn*2/3+po*(kind==='dink'?.35:1)){wildShot(kind);return}}
+ countDink(kind==='dink'&&!popUp);
  const [y,T,h]={drive:[myTY,.85,.08],dink:[.7,Math.max(.55,1.15*Math.pow(.88,dinks)),.1],lob:[.99,1.6,.62]}[kind];
  myTY=y;if(kind==='lob')pushed=true;
  if(dinks>2)say('Dink battle!');
@@ -221,12 +301,14 @@ function reply(){
  else if(kind==='drive'&&y<.8)ball.air=true;
  else if(kind==='lob'&&Math.random()<.2){ball.air=true;ball.y1=myTY=.9}
  // after hitting, they either charge the net or stay back
- opp.ty=battle||kind==='dink'||Math.random()<.6?.3:.08;if(ball.ps&&ball.n>=2){ball.smash=ball.air=true;ball.y1=myTY=.74;ball.T=1.1;ball.h=.3;say('Smash it! Swipe up')}
+ opp.ty=battle||kind==='dink'||Math.random()<.6?.3:.08;if(ball.ps&&!reset&&ball.n>=2){ball.smash=ball.air=true;ball.y1=myTY=.74;ball.T=1.1;ball.h=.3;say('Smash it! Swipe up')}
+ const off=reset&&!ball.smash&&Math.random()<D.off;ball.off=off;
  if(ball.smash)ball.x1=me*.5;
+ else if(reset){ball.x1=Math.max(-.75,Math.min(.75,me+rnd(-.08,.08)));say(off?'Off balance!':'Reset!')}
  else if(ball.n>=2&&Math.random()<D.attack[ball.pq]){const behind=Math.abs(me)>.2&&Math.random()<.3,side=behind?Math.sign(me):me>.1?-1:me<-.1?1:Math.random()<.5?-1:1;ball.x1=side*rnd(.65,.85)}
  // after your perfect shot they can't attack: the return stays within a comfortable step
  if(ball.pq===0){const r=.6*ball.T;ball.x1=Math.max(me-r,Math.min(me+r,ball.x1))}
- opp.tx=opp.x*(dinked?.1:ball.pq===0||ball.ps?.67:kind==='dink'?.1:.6)+rnd(-.1,.1)
+ opp.tx=opp.x*(off?.5:dinked?.1:ball.pq===0||ball.ps?.67:kind==='dink'?.1:.6)+rnd(-.1,.1)
 }
 c.onpointermove=e=>{if(state!=='settings'||!start)return;const q=c.getBoundingClientRect(),y=start.y-q.top,b=buttons().find(b=>b.go.startsWith('vol-')&&y>=b.y&&y<=b.y+b.h);if(b)setVolume(b.go,e.clientX-q.left)};
 c.onpointercancel=()=>{start=null};
@@ -234,14 +316,15 @@ c.onpointerdown=e=>{unlock();start={x:e.clientX,y:e.clientY};c.setPointerCapture
 c.onpointerup=e=>{unlock();if(!start||sideways()){start=null;return}
  if(state!=='play'){const q=c.getBoundingClientRect();start=null;menuTap(e.clientX-q.left,e.clientY-q.top);return}const up=start.y-e.clientY,dx=e.clientX-start.x;
  if(tut){const q=c.getBoundingClientRect();if(inSkip(start.x-q.left,start.y-q.top)&&inSkip(e.clientX-q.left,e.clientY-q.top)){start=null;endTut('mode');return}}
+ else if(drill){const q=c.getBoundingClientRect();if(inSkip(start.x-q.left,start.y-q.top)&&inSkip(e.clientX-q.left,e.clientY-q.top)){start=null;leaveDrill();return}}
  else{const q=c.getBoundingClientRect(),onX=(x,y)=>x-q.left>=130&&x-q.left<=180&&y-q.top<=50;if(onX(start.x,start.y)&&onX(e.clientX,e.clientY)){start=null;state='quit';return}}
  start=null;
  const swipe=Math.abs(up)>25,r=c.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;
  const a=Math.atan2(dx,Math.abs(up))*180/Math.PI,m=Math.abs(a);
  const dir=swipe?(m<20?0:Math.sign(a)*(m<55?1:2)):f<.33?-1:f>.67?1:0;
  hit(up>25?'drive':up<-25?'lob':'dink',up<-25?-dir:dir)};
-addEventListener('keydown',e=>{const t={1:'dink',2:'drive',3:'lob'}[e.key];if(t&&state==='play')hit(t);if((e.key==='Escape'||e.key==='p')&&!tut){if(state==='play')state='quit';else if(state==='quit')state='play'}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play'&&!tut)state='quit';Sound.pause()}else if(Sound.ready())Sound.unlock()});
+addEventListener('keydown',e=>{const t={1:'dink',2:'drive',3:'lob'}[e.key];if(t&&state==='play')hit(t);if((e.key==='Escape'||e.key==='p')&&!tut&&!drill){if(state==='play')state='quit';else if(state==='quit')state='play'}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play'&&!tut&&!drill)state='quit';Sound.pause()}else if(Sound.ready())Sound.unlock()});
 const INK='#251c3a';
 const lg=(y1,y2,...c)=>{const q=g.createLinearGradient(0,y1,0,y2);c.forEach((v,i)=>q.addColorStop(i/(c.length-1),v));return q};
 // cel-shaded shape: shadow on the lower right, soft rim of light, inked edge
@@ -543,12 +626,16 @@ function slider(){const l=30,w=W-60,y=H-94,r=14,R=r+1,p=l+w*.7,m=ready?meter:ser
 function drawNet(){const a=P(-1.1,.5),b=P(1.1,.5),h=H*.038;g.fillStyle='#1a14332b';g.fillRect(a[0],a[1]-h,b[0]-a[0],h);g.strokeStyle='#14102a70';g.lineWidth=.7;g.beginPath();for(let x=a[0];x<b[0];x+=7){g.moveTo(x,a[1]-h);g.lineTo(x,a[1])}for(let y=a[1]-h;y<a[1];y+=6){g.moveTo(a[0],y);g.lineTo(b[0],y)}g.stroke();
  cel(()=>{g.beginPath();g.roundRect(a[0],a[1]-h-3,b[0]-a[0],7,3)},'#fdf6e8','#c6bfd6',1.6,0,-3);[a,b].forEach(p=>cel(()=>{g.beginPath();g.roundRect(p[0]-4,p[1]-h-8,8,h+12,4)},'#4a5585','#2b3360',2,-3,0))}
 // menu, instructions and game-over screens, each with its own buttons
-function buttons(){if(state==='help'){const f=fit(),at=(go,x,w)=>({go,x:f.x+x*f.s,y:f.y+728*f.s,w:w*f.s,h:52*f.s});return helpBack?[at('back',24,162),at('page',204,162)]:[at('menu',24,105),at('tutgo',138,114),at('page',261,105)]}
+function buttons(){if(state==='help'){const f=fit(),at=(go,x,w,y=728,h=52)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s}),tabs=[at('basics',40,152,10,46),at('tips',198,152,10,46)];
+  if(tipTab>=0)return[...tabs,...TIP_TABS.map((_,i)=>at('tip'+i,16+i*91,85,57,44)),...(helpBack?[at('back',110,170)]:[at('menu',60,120),at('tutgo',210,120)])];
+  return[...tabs,...(helpBack?[at('back',24,162),at('page',204,162)]:[at('menu',24,105),at('tutgo',138,114),at('page',261,105)])]}
  const f=fit(),at=(go,x,y,w,h)=>({go,x:f.x+x*f.s,y:f.y+y*f.s,w:w*f.s,h:h*f.s});
  if(state==='settings')return settingsButtons(at);
  if(state==='ask')return[at('tutgo',40,600,310,68),at('tutskip',70,690,250,54)];
  if(state==='ready')return[at('mode',40,600,310,68),at('tutgo',70,690,250,54)];
- if(state==='mode')return[at('career',40,262,310,110),at('level',40,412,310,110),at('menu',110,672,170,54)];
+ if(state==='mode')return[at('career',40,262,310,110),at('level',40,412,310,110),at('training',40,548,310,102),at('menu',110,690,170,54)];
+ if(state==='training')return[at('lesson',30,92,330,65),at('drill',24,174,342,108),at('defence',24,296,342,108),at('attack',24,418,342,108),at('serving',24,540,342,108),at('mode',110,708,170,48)];
+ if(state==='drilldone')return[at(DRILLS[drill.kind].go,40,600,310,60),at('training',70,690,250,46)];
  if(state==='career')return[...RIVALS.map((_,i)=>at('r'+i,24,160+(5-i)*88,342,80)).slice(0,career.beaten+1),at('mode',110,708,170,48)];
  if(state==='rival')return[at('fight',40,640,310,68),at('career',110,724,170,46)];
  if(state==='menu'){return[at('settings',330,707,48,48),at('mode',40,630,310,68),at('locker',30,708,132,54),at('help',172,708,148,54)]}
@@ -568,19 +655,26 @@ function menuTap(x,y){const b=buttons().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b
  if(b.go==='locker'){draft={...look};lockTab=0;lockFront=false;lockPeek=-1}
  if(b.go==='back'){helpBack=false;state='quit';return}
  Sound.ui();Haptic.buzz('ui');
+ if(b.go==='basics'||b.go.startsWith('tip')){const to=b.go==='basics'?-1:b.go==='tips'?Math.max(0,tipTab):+b.go[3];if(to!==tipTab){tipTab=to;helpStart=performance.now()}return}
  if(b.go==='settings'){setBack=state;state='settings';return}
  if(b.go==='setdone'){state=setBack;if(setBack==='menu')menuStart=0;return}
  if(b.go.startsWith('vol-')){setVolume(b.go,x);Sound.ui();return}
  if(b.go.startsWith('tog-')){const k=b.go.slice(4);if(k==='vibe'&&!Haptic.supported)return;SET[k]=!SET[k];saveSet();if(k==='vibe')Haptic.buzz('win');return}
- if(b.go==='pausehelp'){helpBack=true;helpPage=1;helpStart=performance.now();state='help';return}
- if(b.go==='tutgo'){startTut();return}
+ if(b.go==='pausehelp'){helpBack=true;helpPage=1;tipTab=-1;helpStart=performance.now();state='help';return}
+ if(b.go==='tutgo'){tutBack=null;startTut();return}
+ if(b.go==='lesson'){tutBack='training';startTut();return}
+ if(b.go==='drill'){startDrill('dink');return}
+ if(b.go==='defence'){startDrill('defence');return}
+ if(b.go==='attack'){startDrill('attack');return}
+ if(b.go==='serving'){startDrill('serving');return}
+ if(b.go==='training')drill=null;
  if(b.go==='tutskip'){markSeen();b.go='mode'}
  if(b.go==='mode'&&!seen)b.go='ask';
  if(b.go==='play'||b.go==='fight'){newMatch();return}
  if(b.go==='next'){rival++;b.go='rival'}
  if(/^r\d$/.test(b.go)){rival=+b.go[1];b.go='rival'}
  if(b.go==='page'){helpPage=3-helpPage;helpStart=performance.now();return}
- if(b.go==='help'){helpPage=1;helpStart=performance.now()}
+ if(b.go==='help'){helpPage=1;tipTab=-1;helpStart=performance.now()}
  if(b.go==='menu')menuStart=0;
  if(b.go!=='help'){ball=null;ready=false;toss=0;wait=0;msgT=0;served.t=0}
  state=b.go}
@@ -589,7 +683,35 @@ const hand=([x,y])=>{g.save();g.translate(x,y);g.rotate(-.3);const sk='#f4bd95',
   limb([[0,4],[2,40]],[8,9],sk,sh,2.5);cel(()=>{g.beginPath();g.roundRect(-10,32,36,32,14)},sk,sh,2.5);
   [[13,36],[22,40]].forEach(([a,b])=>cel(ell(a,b,6,9),sk,sh,2));limb([[-6,50],[-18,38]],[7,6],sk,sh,2);g.restore()};
 // illustrated instructions: drawn on a 390x780 sheet, scaled to fit the screen
-let helpPage=1,helpStart=0,helpBack=false;
+let helpPage=1,helpStart=0,helpBack=false,tipTab=-1;
+// coach's tips: [title, two lines, picture] for each tab
+const TIP_TABS=['Attack','Dinking','Defence','Serving'];
+const TIPS=[[['HIT THE GAP',['Aim for the side','they have left open.'],'gap'],['GO OVER THE TOP',['A perfect lob beats','them at the kitchen.'],'lob'],['SMASH IT',['On a pop-up,','swipe up.'],'smash']],
+ [['STRETCH THEM',['A perfect dink to the','open side stretches them.'],'wide'],['KEEP STRETCHING',['Got your dink back?','Send another one wide.'],'again'],['PLAY IT SAFE',['Unsure of your timing?','Dink down the middle.'],'middle']],
+ [['DINK YOUR WAY BACK',['Lobbed? A good dink','returns you to the kitchen.'],'back'],['TIME IT, SHUT THEM DOWN',['After a perfect shot,','they cannot hit it wide.'],'safe'],['LET IT GO',['Their shot heading out?','Do not touch it.'],'out']],
+ [['GO DEEP',['A perfect serve keeps','them at the back.'],'deep'],['FIND THE POCKET',['Tap when the ball','sits in the pocket.'],'pocket'],['JUST GET IT IN',['A safe serve beats','a missed one.'],'in']]];
+// picture: you, them, ball from, ball to, height of the curve, word, word colour  (court positions are [across, down])
+const TIP_ART={gap:[[-.1,.85],[-.6,.3],[0,.8],[.75,.2],14],lob:[[.45,.76],[-.35,.38],[.35,.72],[-.4,.04],66],smash:[[0,.75],[.35,.3],[.1,.62],[-.75,.24],-4,'SMASH!','#ffe14a'],
+ wide:[[-.35,.8],[-.25,.34],[-.28,.74],[.82,.36],30],again:[[.3,.8],[.45,.34],[.38,.74],[-.82,.36],30,'AGAIN!','#ff2bd6'],middle:[[0,.82],[.15,.32],[0,.75],[0,.38],30],
+ back:[[-.2,.98],[0,.3],[-.15,.92],[.3,.38],46],safe:[[0,.8],[-.3,.3],[-.25,.35],[.15,.76],22,'PERFECT','#ff2bd6'],out:[[-.4,.82],[0,.3],[.1,.34],[1.35,.92],30,'OUT!','#ffe14a'],
+ deep:[[-.6,.98],[.35,.17],[-.55,.94],[.45,.14],52],in:[[-.55,.98],[.4,.17],[-.5,.94],[.5,.24],48,'IN!','#4dff88']};
+function tipTabs(){['BASICS',"COACH'S TIPS"].forEach((n,i)=>{const on=(tipTab>=0)===!!i;box(40+i*158,14,152,38,19,on?'#ffe14a':'#5a4a90',3);label(n,116+i*158,39,14,on?INK:'#fff','center',0,true)})}
+function tipCards(t){const seg=(a,b)=>{const v=Math.max(0,Math.min(1,(t-a)/(b-a)));return v*v*(3-2*v)};
+ TIP_TABS.forEach((n,i)=>{const on=i===tipTab;box(16+i*91,62,85,34,17,on?'#fff':'#5a4a90',2.5);label(n,58.5+i*91,84,13,on?INK:'#fff','center',0,true)});
+ TIPS[tipTab].forEach(([title,lines,art],n)=>{const y=108+n*182;box(14,y,362,170,18,'#6f62a8',3);box(24,y+12,150,146,12,'#c9d6f5',2.5);
+  if(art==='pocket'){const k=seg(.1,.5);box(34,y+62,130,22,11,'#ff6b57',2.5);box(83,y+64,32,18,8,'#4dd58a',0);
+   g.beginPath();g.arc(99,y+73,15,0,7);g.lineWidth=3;g.strokeStyle=t>.5?'#ff2bd6':'#ffe14a';g.stroke();pickle(48+51*k,y+73,11,k*9);if(t>.5)label('TAP!',99,y+122,20,'#ffe14a','center',6,true)}
+  else{const[you_,them_,a,b,h,word,col]=TIP_ART[art],Q=(u,v)=>[99+u*(40+20*v),y+28+v*112];
+   const q=(v1,v2,c)=>{g.beginPath();[[-1,v1],[1,v1],[1,v2],[-1,v2]].forEach(([u,v],i)=>i?g.lineTo(...Q(u,v)):g.moveTo(...Q(u,v)));g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#fdf6e8';g.lineWidth=2;g.stroke()};
+   q(0,1,'#4a92c4');q(.32,.68,'#f0a064');g.beginPath();g.moveTo(...Q(-1.08,.5));g.lineTo(...Q(1.08,.5));g.strokeStyle=INK;g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
+   const man=([u,v],c)=>{const[x,yy]=Q(u,v);box(x-9,yy-16,18,20,8,c,2.5);box(x-7,yy-29,14,14,7,'#f4bd95',2.5)};
+   man(them_,'#2fbf9a');man(you_,'#ff6b57');
+   if(art==='back'){g.setLineDash([5,5]);g.strokeStyle='#ffe14a';g.lineWidth=4;g.beginPath();g.moveTo(...Q(-.45,.95));g.lineTo(...Q(-.45,.72));g.stroke();g.setLineDash([])}
+   const A=Q(...a),B=Q(...b),C=[(A[0]+B[0])/2,(A[1]+B[1])/2-h];[[9,INK],[4.5,'#ff2bd6']].forEach(([w,c])=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...A);g.quadraticCurveTo(...C,...B);g.stroke()});
+   const k=seg(.12,.6),at=i=>(1-k)*(1-k)*A[i]+2*k*(1-k)*C[i]+k*k*B[i];pickle(at(0),at(1),7,k*9);
+   if(word)label(word,art==='out'?140:99,y+150,13,col,'center',5,true)}
+  const words=title.split(' '),half=Math.ceil(words.length/2),rows=title.length>13?[words.slice(0,half).join(' '),words.slice(half).join(' ')]:[title];
+  rows.forEach((w,i)=>label(w,275,y+44+i*22,18,'#ffe14a','center',6,true));lines.forEach((w,i)=>label(w,275,y+104+i*19,12.5))})}
 const fit=()=>{const s=Math.min(W/390,H/780);return{s,x:(W-390*s)/2,y:(H-780*s)/2}};
 function helpScreen(){const page=helpPage,t=((performance.now()-helpStart)/2800)%1,f=fit();
  const seg=(a,b)=>{const v=Math.max(0,Math.min(1,(t-a)/(b-a)));return v*v*(3-2*v)},mix=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];
@@ -609,7 +731,10 @@ function helpScreen(){const page=helpPage,t=((performance.now()-helpStart)/2800)
   [[10,INK],[5,'#ff2bd6']].forEach(([w,c])=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...A);for(let i=1;i<=20;i++)g.lineTo(...at(i*.042));g.stroke();const[x2,y2]=at(.84),[x1,y1]=at(.76),n=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2-11*Math.cos(n-.65),y2-11*Math.sin(n-.65));g.lineTo(x2,y2);g.lineTo(x2-11*Math.cos(n+.65),y2-11*Math.sin(n+.65));g.stroke()});
   ring(B);const k=seg(.36,.68);pickle(...A,9,0);if(t>.36){const[x,yy]=at(k);pickle(x,yy-5*k,9,k<1?k*9:0)}};
  const card=(y,title,caption)=>{R(14,y,362,188,18,'#6f62a8');R(24,y+38,160,124,12,'#c9d6f5',2.5);T(title,28,y+29,22,'#ffe14a','left',6,'italic ');g.font='900 12.5px system-ui,sans-serif';T(caption,195,y+181,Math.min(12.5,12.5*342/g.measureText(caption).width))};
- T('How to play',195,46,30,'#ffe14a','center',8,'italic ');
+ tipTabs();
+ if(tipTab>=0){tipCards(t);
+  if(helpBack){R(110,736,170,38,19,'#fff');T('Back',195,761,15,INK)}else{R(60,736,120,38,19,'#fff');T('Menu',120,761,15,INK);R(210,736,120,38,19,'#4dff88');T('Practice',270,761,15,INK)}
+  g.restore();return}
  if(page===1){
   card(64,'DINK','Tap left, middle or right: the ball goes there');g.strokeStyle='#6f62a8';g.lineWidth=2;g.setLineDash([5,5]);[77,131].forEach(x=>{g.beginPath();g.moveTo(x,106);g.lineTo(x,222);g.stroke()});g.setLineDash([]);
   const press=seg(.16,.28)-seg(.3,.44),grow=1+seg(.28,.5)*.35-seg(.55,.8)*.35;
@@ -677,7 +802,8 @@ const backBtn=(y,h)=>{chunky(110,y,170,h-6,'#fff','#b9b3d6');label('BACK',195,y+
 function modeScreen(){backdrop();label('PICK A',195,130,52,'#fff','center',12,true);label('GAME MODE',195,192,48,'#ffe14a','center',12,true);
  chunky(40,262,310,102,'#ffe14a','#c99a1c');label('CAREER',195,310,34,INK,'center',0,true);label(`Beat six rivals  •  Your rating ${rate(career.r)}`,195,342,13,INK);
  chunky(40,412,310,102,'#4dff88','#2aa85a');label('QUICK PLAY',195,460,32,INK,'center',0,true);label('One match: easy, medium or hard',195,492,13,INK);
- backBtn(672,54);g.restore()}
+ chunky(40,548,310,95,'#ff8ae8','#b93fa2');label('TRAINING',195,592,32,INK,'center',0,true);label(`Practise your shots  •  ${drillStars.dink+drillStars.defence+drillStars.attack+drillStars.serving} of 12 stars`,195,622,13,INK);
+ backBtn(690,54);g.restore()}
 function face(cx,cy,o,locked){g.save();g.beginPath();g.arc(cx,cy,31,0,7);g.fillStyle=locked?'#55506e':'#c9d6f5';g.fill();g.clip();const k=31/34;g.translate(cx,cy+127*k);athlete(0,0,k,o,null,{x:1,t:1,arm:null},true,1,0);g.restore();
  g.beginPath();g.arc(cx,cy,31,0,7);g.lineWidth=3;g.strokeStyle=INK;g.stroke();if(!locked)return;
  g.beginPath();g.arc(cx,cy,30,0,7);g.fillStyle='#1c1640b8';g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(cx,cy-4,6,Math.PI,0);g.lineTo(cx+6,cy+2);g.moveTo(cx-6,cy-4);g.lineTo(cx-6,cy+2);g.stroke();box(cx-10,cy,20,15,4,'#fff',0)}
@@ -692,11 +818,13 @@ function careerScreen(){backdrop();label('CAREER',195,56,42,'#ffe14a','center',1
   if(next){box(272,y+22,80,36,18,'#ff2bd6',3);label('PLAY',312,y+46,16,'#fff','center',0,true)}
   else if(done){label('BEATEN ✓',350,y+40,13,INK,'right');label('Tap to replay',350,y+57,10,INK,'right')}});
  backBtn(708,48);g.restore()}
+const SCOUT=['Keep it in. They make plenty of mistakes.','Perfect timing stops them hitting wide.','Lobbed? A good dink gets you back up.','Stretch them with perfect dinks. Be patient.','Wrong-foot them: hit behind them.','They attack weak shots. Time it well.'];
 function rivalScreen(){const v=RIVALS[rival];backdrop();label(v.full.toUpperCase(),195,80,34,'#ffe14a','center',10,true);
- box(30,110,330,500,26,'#6f62a8');g.save();g.beginPath();g.roundRect(46,126,298,308,18);g.fillStyle='#c9d6f5';g.fill();g.clip();g.translate(208,418);athlete(0,0,1.65,v.kit,null,{x:1,t:1,arm:null},true,1,0);g.restore();
+ box(30,110,330,500,26,'#6f62a8');g.save();g.beginPath();g.roundRect(46,126,298,308,18);g.fillStyle='#c9d6f5';g.fill();g.clip();g.translate(208,418);athlete(0,0,rival===5?1.45:1.65,v.kit,null,{x:1,t:1,arm:null},true,1,0);g.restore();
  g.beginPath();g.roundRect(46,126,298,308,18);g.lineWidth=3;g.strokeStyle=INK;g.stroke();box(276,138,56,30,15,'#ffe14a',2.5);label(rate(20+5*rival),304,159,16,INK);
- box(56,138,148,26,13,'#1f1a3ae8',0);label(VENUES[rival].name,130,156,12);label(v.about,195,472,14);label(`“${v.line}”`,195,514,18,'#ff9ce8','center',0,true);
- label(`First to ${v.to}, win by 2`,195,556,14,'#ffe14a');label(rival<career.beaten?'Already beaten':`Win to reach ${rate(25+5*rival)}`,195,584,13,'#d9d2ff');
+ box(56,138,148,26,13,'#1f1a3ae8',0);label(VENUES[rival].name,130,156,12);label(v.about,195,472,14);label(`“${v.line}”`,195,504,17,'#ff9ce8','center',0,true);
+ label(`First to ${v.to}, win by 2  ·  ${rival<career.beaten?'Already beaten':`Win to reach ${rate(25+5*rival)}`}`,195,532,12,'#d9d2ff');
+ box(55,544,280,56,14,'#fff6e8',3);label("COACH'S TIP",195,565,11,'#c8433f','center',0,true);label(SCOUT[rival],195,587,12,INK);
  chunky(40,640,310,60,'#ffe14a','#c99a1c');label('PLAY MATCH',195,680,26,INK,'center',0,true);backBtn(724,46);g.restore()}
 function welcome(title1,title2,about,main,other){backdrop();label(title1,195,100,44,'#fff','center',12,true);label(title2,195,156,40,'#ffe14a','center',12,true);
  g.save();g.translate(208,505);athlete(0,0,1.9,YOU,{type:'drive',side:1,t:.35},{x:1,t:1,arm:null},true,1,0);g.restore();
@@ -806,6 +934,8 @@ function screens(){if(state==='drop'){dropScreen();return}
  if(state==='ask'){welcome('NEW TO','KITCHEN RALLY?','A quick practice: four shots','SHOW ME HOW','SKIP');return}
  if(state==='ready'){welcome("YOU'RE",'READY!','Your player moves for you. Time the swing.',"LET'S PLAY",'PRACTISE AGAIN');return}
  if(state==='mode'){modeScreen();return}
+ if(state==='training'){trainingScreen();return}
+ if(state==='drilldone'){drillDoneScreen();return}
  if(state==='career'){careerScreen();return}
  if(state==='rival'){rivalScreen();return}
  if(state==='help'){helpScreen();return}
@@ -974,7 +1104,7 @@ function frame(t){
   if(ready){clock+=dt;const c2=clock/(.75*D.slider)%2;meter=c2<1?c2:2-c2}
   if(toss>0){toss-=dt;if(toss<=0)oppServe()}
   if(wait>0){const b=ball;if(b&&!b.net){b.v=(b.v??.7)*Math.pow(.15,dt);b.x+=(b.x1-b.x0)/b.T*b.v*dt;b.y+=(b.y1-b.y0)/b.T*b.v*dt;b.z=Math.max(0,b.z-dt*.3)}
-   wait-=dt;if(wait<=0)serve()}
+   wait-=dt;if(wait<=0)drill?drillNext():serve()}
   else if(ball){const b=ball,slow=b.toMe&&b.p>.75?.65:1;b.p+=dt*slow/b.T;
    if(tut&&b.p>1)b.p=1;
    const q=b.p;b.x=b.x0+(b.x1-b.x0)*q;b.y=b.y0+(b.y1-b.y0)*q;let f=b.f||(b.net?1:.7);const qc=(.5-b.y0)/(b.y1-b.y0),over=!b.net&&qc>.05&&qc<.95;
@@ -1016,13 +1146,14 @@ function frame(t){
    const best_=ok&&!lunge&&Math.abs(off)<win_();g.strokeStyle=ok?(best_?'#ff2bd6':'#4dff88'):off>0&&gap<=.45?'#ff5a4f':'#ffffffaa';g.lineWidth=best_?9:ok?5:3;g.beginPath();g.arc(x,by,r+Math.max(0,1-ball.p)*W*.15,0,7);g.stroke();
    if(lunge&&gap<=.45&&ball.p>.66){g.fillStyle='#fff';g.font='800 14px system-ui,sans-serif';g.textAlign='center';g.fillText('Stretch!',x,by-r-16)}}}
  g.restore();
- if((state==='play'||state==='quit')&&!tut){board()}
+ if((state==='play'||state==='quit')&&!tut){drill?drillHud():board()}
  if(state==='play'&&tut){tutorialHud();shout()}
+ else if(state==='play'&&drill){shout();if(drill.kind!=='serving'){timingBar(dt);text(drill.kind==='attack'?'Swipe up, angled away from your coach':drill.kind==='defence'?'Tap to dink as the circle closes':'Tap left or right, away from your coach',H-24,14)}}
  else if(state==='play'){shout();g.fillStyle='#1f1a3ae8';g.beginPath();g.roundRect(136,8,36,36,10);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.lineCap='round';g.fillStyle='#fff';g.fillRect(146,18,6,16);g.fillRect(156,18,6,16)}
- if(state==='play'&&!tut){timingBar(dt);if(rival===0)rookieHint();else if(played<6){text('Tap: dink   Swipe up: drive   Swipe down: lob',H-38,14);text('Swipes aim from where you stand. Wider angle, wider shot.',H-16,13,'#bcd8e2')}}
+ if(state==='play'&&!tut&&!drill){timingBar(dt);if(rival===0)rookieHint();else if(played<6){text('Tap: dink   Swipe up: drive   Swipe down: lob',H-38,14);text('Swipes aim from where you stand. Wider angle, wider shot.',H-16,13,'#bcd8e2')}}
  else if(state!=='play')screens();
  overlayFx(dt);
- if(sideways()){if(state==='play'&&!tut)state='quit';g.fillStyle='#171230';g.fillRect(0,0,W,H);text('Turn your phone upright to play',H/2,20,'#ffe14a')}
+ if(sideways()){if(state==='play'&&!tut&&!drill)state='quit';g.fillStyle='#171230';g.fillRect(0,0,W,H);text('Turn your phone upright to play',H/2,20,'#ffe14a')}
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
