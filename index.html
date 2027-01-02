@@ -478,7 +478,7 @@ function guy(x,y,k,o,c){g.save();g.translate(x,y);g.scale(k,k);const{sk,skS,sh,s
  const arm=fem?[6,4.4,3.4]:[7,5,3.8],hit=()=>{limb([R,elbow,hand],arm,sk,skS);paddle(hand[0],hand[1],c.rot*m,pc,pcS,pad);ell(hand[0],hand[1],4.8,4.8)();g.fillStyle=sk;g.fill();g.lineWidth=1.6;g.strokeStyle=INK;g.stroke()};
  const sleeve=(S,E)=>limb([S,[S[0]+(E[0]-S[0])*.45,S[1]+(E[1]-S[1])*.45]],fem?[7,5.6]:[8,6.4],sh,shS);
  if(behind)hit();
- limb([L,oe,oh],arm,sk,skS);ell(oh[0],oh[1]+1,4.6,5)();g.fillStyle=sk;g.fill();g.lineWidth=1.6;g.strokeStyle=INK;g.stroke();
+ limb([L,oe,oh],arm,sk,skS);ell(oh[0],oh[1]+1,4.6+2.2*(c.up||0),5+2.6*(c.up||0))();g.fillStyle=sk;g.fill();g.lineWidth=1.6;g.strokeStyle=INK;g.stroke();
  const hp=fem?1.5:0;
  if(o.skirt){cel(()=>{g.beginPath();g.moveTo(-14,-71);g.lineTo(14,-71);g.quadraticCurveTo(22+hp,-58,26+hp,-42);g.quadraticCurveTo(0,-34,-26-hp,-42);g.quadraticCurveTo(-22-hp,-58,-14,-71)},o.bot||'#35416f',o.botS||'#222b52');[-12,0,12].forEach(x=>pLine([[x*.7,-62],[x*1.25,-41]],o.botS||'#222b52',1.6))}
  else cel(()=>{g.beginPath();g.moveTo(-15,-70);g.lineTo(15,-70);g.quadraticCurveTo(21+hp,-60,20+hp,-46);g.lineTo(4,-45);g.lineTo(0,-56);g.lineTo(-4,-45);g.lineTo(-20-hp,-46);g.quadraticCurveTo(-21-hp,-60,-15,-70)},o.bot||'#35416f',o.botS||'#222b52');
@@ -517,12 +517,14 @@ function athlete(x,y,k,o,sw,st,ready,dt,l){st.l=(st.l||0)+(l-(st.l||0))*(1-Math.
  if(sw){const [a,z]=S[T],t=sw.t;rate=28;
   if(t<.2)v=a;else if(t<.75){let u=Math.min(1,(t-.2)/.35);u=u*u*(3-2*u);v=a.map((n,i)=>n+(z[i]-n)*u);
    if(!o.back&&T==='drive'&&st.t>0){const f=[1,-97,-27,-125,-.75];v=v.map((n,i)=>i<5?a[i]+(f[i]-a[i])*u:n)}}else rate=9}
- if(!sw&&!ready&&st.mood)v=st.mood>0?[36,-122,32,-150,-.6,0]:[25,-70,25,-48,2.7,9];
+ if(!sw&&!ready&&st.mood&&!st.out)v=st.mood>0?[36,-122,32,-150,-.6,0]:[25,-70,25,-48,2.7,9];
  if(!sw&&!st.mood){const reach=st.t<0?[-8,-92,-44,-88,-1.45]:[40,-94,62,-86,1.45];v=v.map((n,i)=>i<5?n+(reach[i]-n)*q:n)}
  const pol=(px,py)=>[Math.atan2(px-17,py+103),Math.hypot(px-17,py+103)],goal=[...pol(v[0],v[1]),...pol(v[2],v[3]),v[4]];
  const w=1-Math.exp(-rate*dt);st.arm=st.arm?st.arm.map((n,i)=>n+(goal[i]-n)*w):goal;
+ // calling it out: the free hand goes up and stays there
+ st.up=(st.up||0)+((st.out&&!sw?1:0)-(st.up||0))*(1-Math.exp(-10*dt));const up=st.up,lift=(a,b)=>a.map((n,i)=>n+(b[i]-n)*up);
  const [ea,er,ha,hr,rot]=st.arm,at=(an,len)=>[17+Math.sin(an)*len,-103+Math.cos(an)*len],h=at(ha,hr);
- guy(x,y,k,o,{e:at(ea,er),h,rot,d:4,across:h[0]<0,l:st.l,ball:st.hold,oe:st.hold?[-31,-85]:st.t<0?[-30,-84]:mix([-30,-84],[-38,-94]),oh:st.hold?[-45,-82]:st.t<0?[-35,-69]:mix([-35,-69],[-54,-90])})}
+ guy(x,y,k,o,{e:at(ea,er),h,rot,d:4,across:h[0]<0,l:st.l,ball:st.hold,up,oe:lift(st.hold?[-31,-85]:st.t<0?[-30,-84]:mix([-30,-84],[-38,-94]),[-28,-124]),oh:lift(st.hold?[-45,-82]:st.t<0?[-35,-69]:mix([-35,-69],[-54,-90]),[-30,-151])})}
 // ===== VENUES =====
 // Scenery is drawn on a 390-wide sheet whose ground line is y=189. Three layers: a cached back, a few moving
 // things (crowd, water, flags, lights) and a cached front. The court itself is the same everywhere.
@@ -1156,7 +1158,7 @@ const crowdSize=()=>rival<0?.7:[.45,.6,.7,.8,.65,1.25][rival];
 const targetScore=()=>D.to||11;
 // would winning the next rally end the match?
 const matchPointFor=()=>{const a=serving?you:them,b=serving?them:you;return a+1>=targetScore()&&a+1-b>=2?(serving?'you':'them'):null};
-function onPoint(mine,why,scored){excite=mine?1.8:.9;pointFx={mine,t:0};if(scored)scorePop[mine?'you':'them']=1;
+function onPoint(mine,why,scored){excite=mine?1.8:.9;pointFx={mine,t:0,out:/wide|too long|was long|it out/.test(why)};if(scored)scorePop[mine?'you':'them']=1;
  banner={title:scored?(mine?'YOUR POINT':'THEIR POINT'):'SIDE OUT',why:why+(why==='Missed it'&&timing&&!timing.good?(timing.off<0?' (too early)':' (too late)'):'')+'  •  '+(scored?`${you} - ${them}`:serving?'your serve':'their serve'),mine,t:0};
  Sound.crowd(mine,crowdSize());if(/fault|net|wide|out|long/i.test(why))Sound.fault();else if(scored)Sound.point(mine);else Sound.sideOut();Haptic.buzz(mine?'win':'lose')}
 function onMatchStart(){excite=.8;pointFx=banner=null;confetti=[];Sound.matchStart()}
@@ -1176,10 +1178,10 @@ function ambient(dt){clockT+=dt;excite=Math.max(0,excite-dt);scorePop.you=Math.m
  if(state!==lastState){if(!SET.still&&!(state==='play'&&lastState==='quit')&&!(state==='quit'&&lastState==='play'))fade=1;if(state!=='over')confetti=[];lastState=state}
 }
 // body language for one player: breathing, a split step before the reply, a hop or a slump after the point
-function stance(isMe,px,py,k){const won=pointFx&&wait>0?pointFx.mine===isMe:null,st=isMe?youS:themS;st.mood=won===null?0:won?1:-1;
+function stance(isMe,px,py,k){const won=pointFx&&wait>0?pointFx.mine===isMe:null,st=isMe?youS:themS;st.mood=won===null?0:won?1:-1;st.out=won===true&&pointFx.out;
  let sy=1,lift=0;const t=clockT*2.6+(isMe?0:1.7);
  if(!SET.still){sy=1+Math.sin(t)*.012;
-  if(won===true)lift=Math.abs(Math.sin(pointFx.t*8))*16*Math.max(0,1-pointFx.t/1.4);
+  if(won===true&&!st.out)lift=Math.abs(Math.sin(pointFx.t*8))*16*Math.max(0,1-pointFx.t/1.4);
   else if(won===false)sy*=1-.05*Math.min(1,pointFx.t*3);
   else if(ball&&wait<=0&&(isMe?ball.toMe&&ball.p<.22:!ball.toMe&&ball.p>.74&&ball.p<.96))sy*=.94}
  g.translate(px,py-lift*k);g.scale(2-sy,sy);g.translate(-px,-py)}
