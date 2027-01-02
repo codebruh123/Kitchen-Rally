@@ -81,7 +81,7 @@ function earn(k){if(tut||drill||feats[k])return;feats[k]=true;newHats.push(k==='
 function countDink(isDink){dinkRun=isDink?dinkRun+1:0;if(dinkRun===15&&!feats.chef&&!tut&&!drill){earn('chef');say('Chef hat unlocked!')}}
 function wear(l){const a=SKINS[l.skin],h=HAIRS[l.hair],t=SHIRTS[l.shirt],b=BOTS[l.bot];Object.assign(YOU,{sk:a[0],skS:a[1],hair:h[0],hairS:h[1],tail:h[2],tailS:h[3],sh:t[0],shS:t[1],bot:b[0],botS:b[1],pad:l.pad,body:l.body,style:l.style,skirt:!!l.skirt,head:l.head,eye:l.eye,shoe:l.shoe})}
 let stats={rally:0,perfect:0,winners:0},timing=null,fx=[],shake=0;
-function newMatch(){stats={rally:0,perfect:0,winners:0};newHats=[];timing=null;fx=[];shake=0;bg=null;if(rival<0)D=LEVELS[level];else D=RIVALS[rival];you=them=0;streak=0;serving=true;wait=0;state='play';msg='';outcome=null;onMatchStart();serve()}
+function newMatch(){aim=null;stats={rally:0,perfect:0,winners:0};newHats=[];timing=null;fx=[];shake=0;bg=null;if(rival<0)D=LEVELS[level];else D=RIVALS[rival];you=them=0;streak=0;serving=true;wait=0;state='play';msg='';outcome=null;onMatchStart();serve()}
 const win_=()=>Math.max(.025,.035-dinks*.003)*D.win;
 const good_=()=>Math.max(.1,.16-dinks*.01)*D.win;
 try{best=+localStorage.getItem('best')||0}catch(e){}
@@ -105,7 +105,7 @@ function point(mine,why){if(drill){drillFault(why);return}if(!mine)streak=0;if(m
  if(mine===serving){mine?you++:them++;res=mine?'Your point':'Their point'}else{serving=mine;res='Side out'}
  say(why);msg='';msgT=0;onPoint(mine,why,res!=='Side out');
  const to=D.to||11;if((you>=to||them>=to)&&Math.abs(you-them)>=2){state='over';banner=null;if(to===11&&you>=11&&them===0)earn('crown');if(rival>=0)finish(you>them);onMatchEnd(you>them)}else wait=1.7}
-let served={m:0,t:0},swing=0,serving=true,aim={t:0},ready=false,toss=0,sx=.5,meter=0,clock=0,res='';
+let served={m:0,t:0},swing=0,serving=true,aim=null,ready=false,toss=0,sx=.5,meter=0,clock=0,res='';
 function serveTo(x0,y0,bx,by,f,T,toMe){shot(x0+(bx-x0)/f,y0+(by-y0)/f,T,.35,toMe);ball.f=f;ball.x=ball.x0=x0;ball.y=ball.y0=y0}
 function doServe(){ready=false;served={m:meter,t:.9};mySw={type:'lob',side:1,t:0};const m=meter,deep=Math.abs(m-.7)<.025;
  if(m<.3){serveTo(sx,1.04,-sx,.42,.8,1.1,false);ball.out='Serve fault: in the kitchen'}
@@ -207,7 +207,7 @@ function readyCard(){const k=drill.kind,m=DEMOS[k];veil();box(30,140,330,400,28,
  chunky(40,570,310,60,'#ffe14a','#c99a1c');label("I'M READY",195,610,24,INK,'center',0,true);chunky(70,652,250,40,'#fff','#b9b3d6');label('WATCH AGAIN',195,680,16,INK,'center',0,true);
  chunky(110,714,170,34,'#fff','#b9b3d6');label('TRAINING',195,738,15,INK,'center',0,true);g.restore()}
 function drillSpeed(){D={name:'DRILL',slider:1,reach:1,attack:[0,0,0],err:0,...DRILL_SPEED[drillStage(drill.n)]}}
-function startDrill(kind){bg=null;fx=[];timing=null;shake=0;tut=null;rival=-1;you=them=0;streak=0;stats={rally:0,perfect:0,winners:0};serving=true;outcome=null;state='play';msg='';msgT=0;banner=null;
+function startDrill(kind){aim=null;bg=null;fx=[];timing=null;shake=0;tut=null;rival=-1;you=them=0;streak=0;stats={rally:0,perfect:0,winners:0};serving=true;outcome=null;state='play';msg='';msgT=0;banner=null;
  drill={kind,n:0,good:0,early:0,late:0,aim:0,stars:0,wrong:0,wide:0,short:0,long:0,perfect:0,missed:0};D={name:'DRILL',slider:1,reach:1,attack:[0,0,0],err:0,...DRILL_SPEED[0]};
  ball=null;mySw=opSw=null;served.t=0;ready=false;toss=0;opp.slow=false;youS.t=themS.t=1;me=0;myY=myTY=.7;opp.x=opp.tx=.5;opp.y=opp.ty=.3;wait=1.4}
 // the coach leans to one side, so the other side is open
@@ -303,9 +303,9 @@ function hit(type,dir=0){
  const drop=type==='dink'&&b.n===0,battle=type==='dink'&&net&&!drop,squeeze=battle&&perfect&&dir&&dist>.4;
  // in a dink battle a perfect dink to the open side stretches them, but doesn't win outright
  const killed=!!(b.off&&type==='dink'&&perfect&&dir&&Math.abs(opp.tx)>.15&&dir*opp.tx<0);
- const winner=drill?drill.kind==='attack'&&type==='drive'&&q<2&&tx*opp.x<0&&Math.abs(tx)>.4:killed||!drop&&!squeeze&&!(b.off&&type==='dink')&&dist>reach;aim={x:tx,y:ry,t:.8};
+ const winner=drill?drill.kind==='attack'&&type==='drive'&&q<2&&tx*opp.x<0&&Math.abs(tx)>.4:killed||!drop&&!squeeze&&!(b.off&&type==='dink')&&dist>reach;
  const [y,T,h]={dink:[.3,1,.12],drive:[.08,.65,.07],lob:[.04,1.35,.6]}[type];
- shot(tx,y,T,h,false);ball.winner=winner;ball.type=type;ball.q=q;ball.stretch=!drop&&!winner&&(squeeze||dist>reach*(type==='dink'?.9:.75));if(drop){ball.T*=1.4;ball.h=.35}
+ shot(tx,y,T,h,false);aim={b:ball,ry:y,age:0,gone:0,x:0,y:0};ball.winner=winner;ball.type=type;ball.q=q;ball.stretch=!drop&&!winner&&(squeeze||dist>reach*(type==='dink'?.9:.75));if(drop){ball.T*=1.4;ball.h=.35}
  if(lunge){ball.T*=1.25;ball.h=Math.max(ball.h*1.6,.2);ball.stretch=false}
  if(type==='drive'){ball.T*=[.8,1,1.2][q];ball.h*=[.7,1,1.6][q]}
  if(b.smash&&type==='drive'){ball.T*=.65;ball.h=.02}
@@ -403,7 +403,7 @@ function shoe(x,y,dir,n=0){const[a,b,sole,trim]=KICK[n];g.save();g.translate(x,y
  if(n===1)pLine([[-3,-6],[2,-1],[8,-2]],trim,1.8);
  if(n===2){pLine([[-2,-6],[0,-1]],sole,1.8);pLine([[2,-6],[4,-1]],sole,1.8)}
  if(n===3){pDot(-4,-2,2.2,trim);pLine([[0,-5],[8,-1]],trim,1.8)}
- if(n===5){pDot(-2,-4,1.6,'#fff');pDot(6,-2,1.1,'#fff');pLine([[-6,-10],[-6,-14]],'#fff',1.4);pLine([[-8,-12],[-4,-12]],'#fff',1.4)}
+ if(n===5){pDot(-2,-4,1.6,'#fff');pDot(6,-2,1.1,'#fff')}
  g.restore()}
 // eyewear: 0 none, 1 specs, 2 shades, 3 wraps, 4 stars, 5 gold. From behind only the arms or strap show
 function eyewear(o){const n=o.eye||0;if(!n)return;const y=-130,frame=n===5?'#ffc21a':n===3?'#ff2bd6':INK;
@@ -1250,7 +1250,15 @@ function frame(t){
  youS.t=mySw?mySw.side:ball&&ball.toMe&&near?near:youS.t;themS.t=opSw?opSw.side:ball&&!ball.toMe&&near?near:themS.t;
  youS.hold=ready;themS.hold=toss>0;
  [youS,themS].forEach(q=>q.x+=(q.t-q.x)*(1-Math.exp(-9*dt)));
- aim.t-=1/60;if(aim.t>0){const[x,y]=P(aim.x,aim.y);g.strokeStyle='#e6f23a';g.lineWidth=3;g.beginPath();g.moveTo(x-8,y-8);g.lineTo(x+8,y+8);g.moveTo(x+8,y-8);g.lineTo(x-8,y+8);g.stroke()}
+ // one ring where your shot is headed to bounce, even if they volley it before it gets there
+ if(aim){const b=aim.b,dt_=state==='play'?dt:0;aim.age+=dt_;
+  if(b===ball){const end=b.air?aim.ry:b.y1,qc=(.5-b.y0)/(end-b.y0);let f=b.f||.7;
+   // a volleyed ball never gets there, so work out where it would have cleared the net and landed
+   if(b.air){f=.7;if(qc>.05&&qc<.95&&f<qc+.18)f=Math.min(.92,qc+.18)}
+   aim.x=b.x0+(b.x1-b.x0)*f;aim.y=b.y0+(end-b.y0)*f}
+  if(b!==ball||b.bounced||(b.air&&b.p>=1))aim.gone+=dt_;
+  if(aim.gone>.3)aim=null;
+  else{const[x,y,s]=P(aim.x,aim.y),rx=W*.065*s*(1+.8*Math.max(0,1-aim.age/.15));g.save();g.globalAlpha=1-aim.gone/.3;g.beginPath();g.ellipse(x,y,rx,rx*.48,0,0,7);g.fillStyle='#ffe14a2e';g.fill();g.lineWidth=6.5;g.strokeStyle=INK;g.stroke();g.lineWidth=3.5;g.strokeStyle='#ffe14a';g.stroke();g.restore()}}
  let a=0;if(ball){if(!ball.toMe&&ball.stretch)a=Math.min(1,Math.max(0,(ball.p-.5)*2.5));else if(ball.ps)a=Math.max(0,1-ball.p/.45)}
  // a ball they won't return, once it's deeper than their feet, is drawn first so their body hides it
  const passed=!!(ball&&!ball.toMe&&(ball.winner||ball.out||(drill&&ball.done)||(tut&&tut.phase==='after'))&&ball.y<opp.y-.01);
