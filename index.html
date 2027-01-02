@@ -971,7 +971,7 @@ try{if(localStorage.getItem('muted')==='1')SET.mute=true;const o=JSON.parse(loca
 function saveSet(){try{localStorage.setItem('settings',JSON.stringify(SET));localStorage.removeItem('muted')}catch(e){}Sound.levels()}
 
 // ===== AUDIO: every sound goes through this one manager =====
-const Sound=(()=>{let ac,master,sfx,amb,wet,hiss,bed=null,scene='',next=0,duck=1;
+const Sound=(()=>{let ac,master,sfx,amb,wet,hiss,bed=null,scene='',next=0,duck=1,swell=0,gust=0;
  const T=()=>ac.currentTime,gain=(v,to)=>{const n=ac.createGain();n.gain.value=v;n.connect(to);return n};
  const filt=(type,f,q=.8)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
  const env=(peak,at,rise,fall,to=sfx)=>{const v=gain(0,to);v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),at+rise);v.gain.exponentialRampToValueAtTime(.0001,at+rise+fall);return v};
@@ -987,18 +987,41 @@ const Sound=(()=>{let ac,master,sfx,amb,wet,hiss,bed=null,scene='',next=0,duck=1
  function levels(){if(!ac)return;const on=SET.mute?0:1;master.gain.setTargetAtTime(SET.master*on,T(),.03);sfx.gain.setTargetAtTime(SET.sfx,T(),.03);amb.gain.setTargetAtTime(SET.amb*duck,T(),.2)}
  function unlock(){try{if(!ac)init();if(ac.state!=='running')ac.resume()}catch(e){}}
  // background bed: looping filtered noise that slowly swells, never a fixed melody
- const BEDS={'':null,Tropical:[900,.035,.09,0],Backyard:[700,.025,.07,0],'Street Court':[320,.08,.13,0],Coastal:[520,.12,.14,0],'Sports Centre':[260,.06,.05,.22],Rooftop:[380,.07,.11,0],Arena:[650,.11,.17,.12]};
+ const BEDS={'':null,Tropical:[900,.035,.09,0],Backyard:[700,.025,.07,0],'Street Court':[320,.05,.13,0],Coastal:[520,.12,.14,0],'Sports Centre':[260,.06,.05,.22],Rooftop:[380,.07,.11,0],Arena:[650,.11,.17,.12]};
+ // the shore: a soft constant surf, with waves and gusts that are never the same twice
+ function shore(){const out=gain(0,amb),n=ac.createBufferSource(),f=filt('lowpass',380,.5),base=gain(.075,out);n.buffer=hiss;n.loop=true;n.playbackRate.value=.73;n.connect(f).connect(base);out.gain.setTargetAtTime(1,T(),.5);n.start();bed={out,nodes:[n]};next=T()+2;swell=T()+.5;gust=T()+3}
+ // one swell of noise: the filter opens as it builds and closes as it fades
+ function surge(type,q,peak,rise,fall,f0,f1,f2){const at=T()+.02,end=at+rise+fall,n=ac.createBufferSource(),f=filt(type,f0,q),v=gain(0,bed.out);n.buffer=hiss;n.loop=true;n.playbackRate.value=fxr(.8,1.2);
+  f.frequency.setValueAtTime(f0,at);f.frequency.exponentialRampToValueAtTime(f1,at+rise);f.frequency.exponentialRampToValueAtTime(f2,end);
+  v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(peak,at+rise);v.gain.setTargetAtTime(.0001,at+rise,fall/4);n.connect(f).connect(v);n.start(at,fxr(0,3));n.stop(end+.1)}
+ function wave(delay){const size=fxr(),rise=fxr(2.6,3.8),fall=fxr(3.8,5.5),peak=.055+.03*size;
+  surge('lowpass',.5,peak,rise,fall,fxr(240,340),fxr(900,1300)+900*size,fxr(300,450));
+  // the fizz of foam running back down the sand
+  setTimeout(()=>{if(bed&&scene==='Coastal'&&ac.state==='running')surge('highpass',.4,peak*.16,.5,fall*.8,1800,3200,4200)},(rise*.9+delay)*1000)}
+ const BREEZE={Tropical:.024,Backyard:.02,Rooftop:.026};
+ // elsewhere the hum drifts to a new level and tone at random moments; the calm courts just get gusts
+ function drift(){const{b,base,f}=bed;if(base&&T()>=swell){const slow=fxr(1,2.5);base.gain.setTargetAtTime(b[1]*fxr(.7,1.15),T(),slow);f.frequency.setTargetAtTime(b[0]*fxr(.85,1.2),T(),slow);swell=T()+fxr(2.5,8)}
+  const top=BREEZE[scene];if(top&&T()>=gust){const len=fxr(3,6.5),mid=fxr(420,620);surge('bandpass',.9,top*fxr(.35,1),len*.45,len*.55,mid*.7,mid*fxr(1.1,1.6),mid*.8);gust=T()+len+fxr(6,16)}}
+ function weather(){if(scene!=='Coastal'){drift();return}if(T()>=swell){wave(0);swell=T()+(fxr()<.18?fxr(3.5,5):fxr(6,12))}
+  if(T()>=gust){const s=fxr(),len=fxr(2,6),mid=fxr(420,620);surge('bandpass',.9,.015+.055*s,len*.45,len*.55,mid*.7,mid*(1.1+.7*s),mid*.8);gust=T()+len+fxr(1,9)}}
  function setScene(name){if(name===scene)return;scene=name;if(!ac)return;
   if(bed){const old=bed;old.out.gain.setTargetAtTime(0,T(),.25);setTimeout(()=>old.nodes.forEach(n=>n.stop()),1200);bed=null}
-  const b=BEDS[name];wet.gain.value=b?b[3]:0;if(!b)return;
-  const out=gain(0,amb),n=ac.createBufferSource(),lfo=ac.createOscillator(),depth=gain(b[1]*(name==='Coastal'?.85:.35),out.gain),f=filt(name==='Arena'?'bandpass':'lowpass',b[0],.6);
-  n.buffer=hiss;n.loop=true;n.connect(f).connect(out);lfo.frequency.value=b[2];lfo.connect(depth);out.gain.setTargetAtTime(b[1],T(),.5);n.start();lfo.start();bed={out,nodes:[n,lfo]};next=T()+2}
+  const b=BEDS[name];wet.gain.value=b?b[3]:0;if(!b)return;if(name==='Coastal'){shore();return}
+  // calm courts: no constant noise, only the odd gust
+  if(BREEZE[name]){bed={out:gain(1,amb),nodes:[]};next=T()+2;gust=T()+fxr(1,4);return}
+  const out=gain(0,amb),n=ac.createBufferSource(),f=filt(name==='Arena'?'bandpass':'lowpass',b[0],.6),base=gain(b[1],out);
+  n.buffer=hiss;n.loop=true;n.playbackRate.value=.8;n.connect(f).connect(base);out.gain.setTargetAtTime(1,T(),.5);n.start();bed={out,nodes:[n],f,base,b};next=T()+2;swell=T()+fxr(1,3);gust=T()+fxr(2,6)}
+ // a car horn a few streets away, muffled: a single beep, a double beep or one long beep
+ function horn(){const f=fxr(370,450),lp=filt('lowpass',1700,.7),out=gain(.9,amb),t=T()+.02;lp.connect(out);
+  const kind=fxr();
+  for(const[at,len]of kind<.4?[[0,fxr(.13,.2)]]:kind<.75?[[0,.11],[.19,fxr(.14,.2)]]:[[0,fxr(.55,.85)]]){const g=gain(0,lp),a=t+at;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.007,a+.012);g.gain.setValueAtTime(.007,a+len);g.gain.linearRampToValueAtTime(0,a+len+.03);
+   for(const m of[1,1.19]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f*m;o.connect(g);o.start(a);o.stop(a+len+.05)}}}
  // occasional one-off details so the bed never feels like a loop
- function tick(){if(!ac||!bed||T()<next||ac.state!=='running')return;next=T()+fxr(2.5,7);
+ function tick(){if(!ac||!bed||ac.state!=='running')return;weather();if(T()<next)return;next=T()+fxr(2.5,7);
   const chirp=()=>{const f=fxr(2600,3800),k=2+fxr(0,3)|0;for(let i=0;i<k;i++)tone('sine',f,f*fxr(1.15,1.4),.07,.05,i*.11,amb)};
   if(scene==='Backyard'||scene==='Tropical')chirp();
   else if(scene==='Coastal'){if(fxr()<.5)for(let i=0;i<2;i++)tone('triangle',1500,900,.28,.045,i*.34,amb)}
-  else if(scene==='Street Court'||scene==='Rooftop'){if(fxr()<.45){const f=fxr(330,440);tone('triangle',f,f*.98,.35,.025,0,amb);tone('triangle',f*1.26,f*1.23,.35,.02,0,amb)}}
+  else if(scene==='Street Court'||scene==='Rooftop'){if(fxr()<.25)horn()}
   else if(scene==='Sports Centre'){if(fxr()<.5)tone('sine',fxr(1700,2300),2600,.08,.03,0,amb)}
   else if(scene==='Arena')noise('bandpass',fxr(700,1100),1,.07,.5,1.1,0,amb)}
  const j=()=>fxr(.95,1.06);
@@ -1033,7 +1056,7 @@ const Haptic=(()=>{const ok=!!(navigator.vibrate&&('ontouchstart'in window||navi
  const P={ui:6,hit:12,perfect:[14,28,14],strong:[34],smash:[45,30,30],bounce:5,win:[18,45,28],lose:[55],fault:[25,50,25],match:[30,60,30,60,30],victory:[40,60,40,60,120],defeat:[140]};
  return{supported:ok,buzz(k){if(!ok||!SET.vibe)return;const now=performance.now();if(k==='bounce'&&now-last<120)return;last=now;try{navigator.vibrate(P[k])}catch(e){}}}})();
 // ===== EVENTS AND EFFECTS =====
-let excite=0,pointFx=null,scorePop={you:0,them:0},banner=null,confetti=[],fade=0,lastState='menu',stepT=0,prevMe=0,prevOx=0,clockT=0;
+let excite=0,pointFx=null,scorePop={you:0,them:0},banner=null,confetti=[],fade=0,lastState='menu',clockT=0;
 const crowdSize=()=>rival<0?.7:[.45,.6,.7,.8,.65,1.25][rival];
 const targetScore=()=>D.to||11;
 // would winning the next rally end the match?
@@ -1056,8 +1079,7 @@ function onBounce(b){fx.push({k:'dust',x:b.x,y:b.y,z:0,t:0});Sound.bounce(b.y>.5
 function ambient(dt){clockT+=dt;excite=Math.max(0,excite-dt);scorePop.you=Math.max(0,scorePop.you-dt*2.2);scorePop.them=Math.max(0,scorePop.them-dt*2.2);
  const on=(state==='play'||state==='quit'||state==='over')&&!tut;Sound.setScene(on||(state==='play')?venue().sound:'');Sound.duck(state==='play'?1:.45);Sound.tick();
  if(state!==lastState){if(!SET.still&&!(state==='play'&&lastState==='quit')&&!(state==='quit'&&lastState==='play'))fade=1;if(state!=='over')confetti=[];lastState=state}
- // footsteps
- if(state==='play'){const moving=Math.abs(me-prevMe)/(dt||1)>.3,them_=Math.abs(opp.x-prevOx)/(dt||1)>.5;if((moving||them_)&&(stepT-=dt)<=0){Sound.step(moving?.11:.04);stepT=.23}}prevMe=me;prevOx=opp.x}
+}
 // body language for one player: breathing, a split step before the reply, a hop or a slump after the point
 function stance(isMe,px,py,k){const won=pointFx&&wait>0?pointFx.mine===isMe:null,st=isMe?youS:themS;st.mood=won===null?0:won?1:-1;
  let sy=1,lift=0;const t=clockT*2.6+(isMe?0:1.7);
